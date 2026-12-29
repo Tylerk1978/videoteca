@@ -538,7 +538,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 
 <script>
 (() => {
-const APP_VERSION = "3.1";
+const APP_VERSION = "3.2";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -689,6 +689,7 @@ function showView(v, push = true){
   $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
   $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere"].includes(v); $("statsBtn").hidden = v !== "collezione";
+  $("menuBtn").hidden = v !== "home"; $("sub").style.display = v === "home" ? "" : "none";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
 }
@@ -721,7 +722,7 @@ function renderHome(){
   $("homeCollSub").textContent = coll.length ? nFilm(coll.length) : "Aggiungi il tuo primo film";
   const seen = seenList();
   $("homeSeen").innerHTML = mini([...seen.slice(-8).reverse(), ...deco.slice(2)].slice(0, 8)) + POP_SVG;
-  $("homeSeenSub").textContent = seen.length ? `${nFilm(seen.length)} ${seen.length === 1 ? "visto" : "visti"} · l'ultimo: ${seen[seen.length - 1].title}` : "Quando ne vedi uno, tocca «Visto!»";
+  $("homeSeenSub").textContent = "";
   const watch = listOf("watch").sort(filmSort);
   $("homeWatch").innerHTML = mini([...watch, ...deco.slice(5)].slice(0, 8)) + TICKET_SVG;
   $("homeWatchSub").textContent = watch.length ? `${nFilm(watch.length)} da vedere` : "I film che vuoi vedere";
@@ -1473,32 +1474,36 @@ async function openDetail(id){
     $("detOv").hidden = true; render();
   };
   if ($("dGot")) $("dGot").onclick = () => moveTo(id, null);
-  if ($("dSeen")) $("dSeen").onclick = async () => {
-    if (!(await askConfirm("L'hai visto?", `«${d.title}» passa tra i Film visti, con la data di oggi.`, "Visto!"))) return;
+  if ($("dSeen")) $("dSeen").onclick = () => askSeenDate(d, dayKey(), "Quando l'hai visto?", "Visto!", iso => {
     const now = new Date(), i = state.films.findIndex(x => x.id === id);
-    state.films[i] = { ...d, list: "seen", seenAt: dayKey(now), seenOrder: now.toISOString(), updatedAt: now.toISOString() };
+    state.films[i] = { ...d, list: "seen", seenAt: iso, seenOrder: now.toISOString(), updatedAt: now.toISOString() };
     state.newId = id; try { persist(); } catch(e){}
     $("detOv").hidden = true; showView("visti");
-  };
-  if ($("dSeenDate")) $("dSeenDate").onclick = () => {
-    $("menu").innerHTML = `<h3>Data di visione</h3><p>Quando hai visto «${esc(d.title)}»?</p>
-      <input class="field" id="sdVal" inputmode="numeric" autocomplete="off" value="${esc(d.seenAt ? fmtDate(d.seenAt) : "")}" placeholder="es. 27122026">
-      <div class="err" id="sdErr"></div>
-      <div class="actions"><button class="btn ghost" id="sdNo">Annulla</button><button class="btn" id="sdOk">Salva</button></div>`;
-    $("menuOv").hidden = false;
-    $("sdVal").addEventListener("input", e => { const dg = e.target.value.replace(/\D/g, "").slice(0, 8); e.target.value = dg.length > 4 ? dg.slice(0, 2) + "-" + dg.slice(2, 4) + "-" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "-" + dg.slice(2) : dg; });
-    $("sdNo").onclick = () => { $("menuOv").hidden = true; };
-    $("sdOk").onclick = () => {
-      const p = parseRelease($("sdVal").value);
-      if (!p || !p.date){ $("sdErr").textContent = "Scrivi la data completa, per esempio 27-12-2026."; return; }
-      const i = state.films.findIndex(x => x.id === id);
-      state.films[i] = { ...state.films[i], seenAt: p.date, updatedAt: new Date().toISOString() };
-      try { persist(); } catch(e){}
-      $("menuOv").hidden = true; $("detOv").hidden = true; render(); openDetail(id);
-    };
-  };
+  });
+  if ($("dSeenDate")) $("dSeenDate").onclick = () => askSeenDate(d, d.seenAt || dayKey(), "Data di visione", "Salva", iso => {
+    const i = state.films.findIndex(x => x.id === id);
+    state.films[i] = { ...state.films[i], seenAt: iso, updatedAt: new Date().toISOString() };
+    try { persist(); } catch(e){}
+    $("detOv").hidden = true; render(); openDetail(id);
+  });
 }
 $("detOv").addEventListener("click", e => { if (e.target.id === "detOv") $("detOv").hidden = true; });
+// Chiede la data di visione (già compilata con quella proposta); al Salva chiama onOk con la data in formato AAAA-MM-GG
+function askSeenDate(d, iso, title, okLbl, onOk){
+  $("menu").innerHTML = `<h3>${esc(title)}</h3><p>Quando hai visto «${esc(d.title)}»?</p>
+    <input class="field" id="sdVal" inputmode="numeric" autocomplete="off" value="${esc(iso ? fmtDate(iso) : "")}" placeholder="es. 27122026">
+    <div class="hint">Scrivi solo i numeri: i trattini si mettono da soli.</div>
+    <div class="err" id="sdErr"></div>
+    <div class="actions"><button class="btn ghost" id="sdNo">Annulla</button><button class="btn" id="sdOk">${esc(okLbl)}</button></div>`;
+  $("menuOv").hidden = false; $("menu").scrollTop = 0;
+  $("sdVal").addEventListener("input", e => { const dg = e.target.value.replace(/\D/g, "").slice(0, 8); e.target.value = dg.length > 4 ? dg.slice(0, 2) + "-" + dg.slice(2, 4) + "-" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "-" + dg.slice(2) : dg; });
+  $("sdNo").onclick = () => { $("menuOv").hidden = true; };
+  $("sdOk").onclick = () => {
+    const p = parseRelease($("sdVal").value);
+    if (!p || !p.date){ $("sdErr").textContent = "Scrivi la data completa, per esempio 27-12-2026."; return; }
+    $("menuOv").hidden = true; onOk(p.date);
+  };
+}
 async function moveTo(id, to){
   const d = state.films.find(x => x.id === id); if (!d) return;
   const msg = ["Mettere nei miei Blu-ray?", `«${d.title}» va sullo scaffale, al suo posto in ordine alfabetico.`, "Conferma"];
