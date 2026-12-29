@@ -373,6 +373,12 @@ html.homeview #homeLink{position:relative;display:inline-block;padding:14px 2px 
 html.homeview #homeLink::before,html.homeview #homeLink::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,#d6a756 0 6px,transparent 6px 11px);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);opacity:.8}
 html.homeview #homeLink::before{top:0}
 html.homeview #homeLink::after{bottom:0}
+/* Titoli delle pagine interne */
+html:not(.homeview) #homeLink{font-size:30px;white-space:nowrap}
+#homeLink .tcount{font-family:Inter,sans-serif;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px;vertical-align:middle}
+#homeLink .tsub{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
+#listToggle[hidden]{display:none}
+#listsMain > .cgrid:first-child,#collMain > .cgrid:first-child{margin-top:16px}
 /* Valutazione dei film visti */
 .vt-avg{text-align:center;margin:6px 0 4px;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:58px;line-height:1;color:var(--accent);text-shadow:0 0 18px rgba(217,166,90,.25)}
 .vt-avg small{font-family:Inter,sans-serif;font-size:18px;font-weight:400;color:var(--muted);margin-left:4px}
@@ -592,7 +598,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.9";
+const APP_VERSION = "3.10";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -802,7 +808,7 @@ function showView(v, push = true){
   $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
   $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere"].includes(v); $("statsBtn").hidden = v !== "collezione";
-  $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none";
+  $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none"; $("listToggle").hidden = v === "visti";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
 }
@@ -820,8 +826,16 @@ $("backBtn").onclick = () => {
 $("homeLink").onclick = () => { state.personReturn = null; showView("home"); };
 $("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openForm(null, null);
 
+// Titolo in alto: cambia a seconda della pagina, con il numero di film accanto
+function setTitle(){
+  const v = state.view, n = x => `<small class="tcount">${x}</small>`;
+  $("homeLink").innerHTML = v === "collezione" ? `I miei Blu-ray ${n(collection().length)}`
+    : v === "davedere" ? `Film da vedere ${n(listOf("watch").length)}`
+    : v === "visti" ? `Film visti <small class="tsub">dal 25/12/2026</small>`
+    : "Videoteca";
+}
 function render(){
-  const coll = collection();
+  const coll = collection(); setTitle();
   $("sub").textContent = coll.length ? `${coll.length} Blu-ray` : "La videoteca ti aspetta";
   renderHome(); renderColl(); renderLists();
   if (state.view === "regista") renderPerson();
@@ -870,7 +884,7 @@ function renderColl(){
   if (state.mode === "cover"){
     let g = "", lastL = null;
     for (const d of list){ const l = letterOf(d); if (l !== lastL){ g += `<div class="cletter" id="L-${l}">${l}</div>`; lastL = l; } g += coverItemHTML(d); }
-    $("collMain").innerHTML = `<div class="sechead"><h2>I miei Blu-ray</h2><span>${countTxt}</span></div><div class="cgrid">${g}</div>`;
+    $("collMain").innerHTML = (filtered ? `<div class="sechead"><span>${countTxt}</span></div>` : "") + `<div class="cgrid">${g}</div>`;
     hydrateCovers($("collMain")); state.newId = null; return;
   }
   let html = "", last = null;
@@ -880,19 +894,17 @@ function renderColl(){
     html += `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`;
   }
   html += "</div>";
-  $("collMain").innerHTML = `<div class="sechead"><h2>I miei Blu-ray</h2><span>${countTxt}</span></div><div class="case">${html}</div>`;
+  $("collMain").innerHTML = (filtered ? `<div class="sechead"><span>${countTxt}</span></div>` : "") + `<div class="case">${html}</div>`;
   requestAnimationFrame(() => fitSpines($("collMain")));
   state.newId = null;
 }
 // Film da vedere: stessa grafica dei miei Blu-ray, in ordine alfabetico ma senza lettere divisorie
 function renderSeen(){
   const all = seenList(), q = state.lq, list = all.filter(d => matchQ(d, q));
-  const head = `<div class="sechead"><h2>Film visti</h2><span>${q ? `${list.length} di ${all.length}` : `dal 25/12/2026 · ${nFilm(all.length)}`}</span></div>`;
+  const head = q ? `<div class="sechead"><span>${list.length} di ${all.length}</span></div>` : "";
   if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Nessun film visto, per ora</h2><p>Quando guardi uno dei Film da vedere, apri la sua scheda e tocca «Visto!»: finisce qui, in ordine di visione.</p></div>`; return; }
   if (!list.length){ $("listsMain").innerHTML = head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
-  if (state.mode === "cover"){ $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return; }
-  $("listsMain").innerHTML = head + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
-  requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
+  $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null;
 }
 function renderWatch(){
   const all = listOf("watch"), q = state.lq;
@@ -903,7 +915,7 @@ function renderWatch(){
   const onProv = d => !state.prov || [...(d.providers?.flat || []), ...(d.providers?.free || [])].some(p => p.name === state.prov);
   const list = all.filter(d => matchQ(d, q) && onProv(d)).sort(filmSort);
   const pbar = plats.length ? `<div class="pfilter"><button data-prov="" class="${state.prov ? "" : "on"}">Tutti</button>${plats.map(({ p, n }) => `<button data-prov="${esc(p.name)}" class="${state.prov === p.name ? "on" : ""}">${p.logo ? `<img src="https://image.tmdb.org/t/p/w92${esc(p.logo)}" alt="">` : ""}${esc(p.name)} <small>${n}</small></button>`).join("")}</div>` : "";
-  const head = `<div class="sechead"><h2>Film da vedere</h2><span>${q ? `${list.length} di ${all.length}` : nFilm(all.length)}</span><button class="linkbtn add" data-watchadd="1">+ Aggiungi</button></div>`;
+  const head = q ? `<div class="sechead"><span>${list.length} di ${all.length}</span></div>` : "";
   if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Cosa vuoi vedere?</h2><p>Scrivi il titolo di un film che vuoi vedere: lo cerco online e prendo locandina, regia, cast e trama. Se trovo più film con quel titolo ti chiedo quale intendi.</p><div class="actions"><button class="btn" data-watchadd="1">Aggiungi un film</button></div></div>`; return; }
   if (!list.length){ $("listsMain").innerHTML = head + pbar + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
   if (state.mode === "cover"){
