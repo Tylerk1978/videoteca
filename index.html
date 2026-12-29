@@ -361,6 +361,8 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cline{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #3d3226}
 .cline:last-child{border-bottom:0}
 .cline span{color:var(--muted);text-align:right}
+#goSeen .card-title{white-space:normal;font-size:27px;line-height:1.02}
+#goSeen .card-title small{display:block;font-size:.72em;font-weight:600;opacity:.85}
 .walist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .waitem{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.04);border:1px solid #3d3226;border-radius:12px;padding:8px;color:var(--ink);cursor:pointer;font:inherit}
 .waitem .wth{flex:0 0 52px;height:78px;border-radius:5px;overflow:hidden;background:#2a221a}
@@ -388,19 +390,14 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
       <div class="sub" id="sub">&nbsp;</div>
     </div>
   </div>
-  <div class="hbtns"><button class="iconbtn" id="menuBtn" aria-label="Impostazioni"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button><button class="btn" id="addBtn" hidden>+ Aggiungi film</button></div>
+  <div class="hbtns"><button class="iconbtn" id="menuBtn" aria-label="Impostazioni"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button><button class="btn ghost" id="statsBtn" hidden>Statistiche</button><button class="btn" id="addBtn" hidden>+ Aggiungi film</button></div>
 </header>
 
 <section id="viewHome" class="home">
   <div id="homeBanner"></div>
   <button class="card" id="goColl">
     <div class="card-art" id="homeColl"></div>
-    <div class="card-body"><div class="card-title">Collezione</div><div class="card-sub" id="homeCollSub"></div></div>
-    <span class="chev">›</span>
-  </button>
-  <button class="card" id="goWish">
-    <div class="card-art" id="homeWish"></div>
-    <div class="card-body"><div class="card-title">Da trovare</div><div class="card-sub" id="homeWishSub"></div></div>
+    <div class="card-body"><div class="card-title">I miei Blu-ray</div><div class="card-sub" id="homeCollSub"></div></div>
     <span class="chev">›</span>
   </button>
   <button class="card" id="goWatch">
@@ -408,9 +405,9 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
     <div class="card-body"><div class="card-title">Film da vedere</div><div class="card-sub" id="homeWatchSub"></div></div>
     <span class="chev">›</span>
   </button>
-  <button class="card" id="goStats">
-    <div class="card-art pie"><svg viewBox="0 0 96 84" width="100%" height="100%" aria-hidden="true"><circle cx="48" cy="42" r="34" fill="#0b0b0b"/><path d="M48 42 L48 8 A34 34 0 0 1 80.3 52.5 Z" fill="#d9a65a"/><path d="M48 42 L80.3 52.5 A34 34 0 0 1 30 70.8 Z" fill="#9e5a2e"/><path d="M48 42 L30 70.8 A34 34 0 0 1 16 30 Z" fill="#2f6fc4"/><circle cx="48" cy="42" r="34" fill="none" stroke="#100c09" stroke-width="1"/><circle cx="48" cy="42" r="9" fill="#16120f"/><circle cx="48" cy="42" r="2" fill="#d9a65a"/></svg></div>
-    <div class="card-body"><div class="card-title">Statistiche</div><div class="card-sub" id="homeStatsSub"></div></div>
+  <button class="card" id="goSeen">
+    <div class="card-art" id="homeSeen"></div>
+    <div class="card-body"><div class="card-title">Film visti<small>dal 25/12/2026</small></div><div class="card-sub" id="homeSeenSub"></div></div>
     <span class="chev">›</span>
   </button>
   <footer class="credits" id="credits"></footer>
@@ -541,7 +538,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 
 <script>
 (() => {
-const APP_VERSION = "2.8";
+const APP_VERSION = "3.1";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -652,6 +649,7 @@ function spineHTML(d, extra = ""){
 }
 const spineSpan = d => spineHTML(d).trim().replace(/^<button/, "<span").replace(/<\/button>$/, "</span>");
 const BOX_SVG = `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><path d="M18 38 L50 24 L82 38 L82 74 L50 88 L18 74 Z" fill="#b8874f"/><path d="M18 38 L50 52 L82 38 L50 24 Z" fill="#d9a65a"/><path d="M50 52 L50 88" stroke="#8a6332" stroke-width="2"/><path d="M34 31 L66 45" stroke="#e8d3a6" stroke-width="6" opacity=".8"/></svg>`;
+const POP_SVG = `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><g fill="#f3ead2"><circle cx="34" cy="30" r="10"/><circle cx="50" cy="24" r="11"/><circle cx="66" cy="30" r="10"/><circle cx="42" cy="38" r="9"/><circle cx="58" cy="38" r="9"/></g><path d="M24 38 h52 l-7 52 h-38 z" fill="#f4f1ea"/><g fill="#c0392b"><path d="M30 38 h8 l-2 52 h-6 z"/><path d="M46 38 h8 v52 h-8 z"/><path d="M62 38 h8 l-5 52 h-5 z"/></g></svg>`;
 const TICKET_SVG = `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(-14 50 50)"><path d="M10 30 h80 v12 a8 8 0 0 0 0 16 v12 h-80 v-12 a8 8 0 0 0 0 -16 z" fill="#d9a65a"/><path d="M30 30 v40" stroke="#9e5a2e" stroke-width="2" stroke-dasharray="4 3"/><text x="60" y="55" text-anchor="middle" font-family="Inter,sans-serif" font-weight="800" font-size="13" fill="#3a2c1f">CINEMA</text></g></svg>`;
 const DISC_SVG = `<svg class="disc" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#cfd4dc"/>${[42,35,28].map(r => `<circle cx="50" cy="50" r="${r}" fill="none" stroke="#aab2be" stroke-width="1"/>`).join("")}<circle cx="50" cy="50" r="17" fill="#2f6fc4"/><circle cx="50" cy="50" r="6" fill="#16120f"/><path d="M18 32 A36 36 0 0 1 40 15" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 66 A36 36 0 0 1 64 82" stroke="#9fd0ff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 // Rimpicciolisce il testo di ogni costina finché il titolo ci sta intero
@@ -678,54 +676,56 @@ function hydrateCovers(root){
 }
 
 /* ---------- Pagine ---------- */
-const VIEWS = ["home","collezione","wishlist","davedere","regista","statistiche"];
-const LIST_NAMES = { wish: "Da trovare", watch: "Film da vedere" };
-const listLbl = d => d.list === "watch" ? "Da vedere" : d.list ? "Da trovare" : null;
+const VIEWS = ["home","collezione","davedere","visti","regista","statistiche"];
+const listLbl = d => d.list === "seen" ? (d.seenAt ? "Visto il " + fmtDate(d.seenAt) : "Visto") : d.list ? "Da vedere" : null;
+// Film visti: in ordine di visione (il primo visto in alto)
+const seenList = () => state.films.filter(d => d.list === "seen").sort((a, b) => String(a.seenAt || "").localeCompare(String(b.seenAt || "")) || String(a.seenOrder || a.updatedAt || "").localeCompare(String(b.seenOrder || b.updatedAt || "")));
 function showView(v, push = true){
   if (!VIEWS.includes(v)) v = "home";
   if (v === "regista" && !state.person) v = "home";
   if (state.view !== v){ state.lq = ""; $("lq").value = ""; }
   state.view = v;
   document.documentElement.classList.toggle("homeview", v === "home");
-  $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "wishlist" && v !== "davedere";
+  $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
-  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","wishlist","davedere"].includes(v);
+  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere"].includes(v); $("statsBtn").hidden = v !== "collezione";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
 }
 window.addEventListener("popstate", () => showView((location.hash || "").slice(1), false));
 $("goColl").onclick = () => showView("collezione");
-$("goWish").onclick = () => showView("wishlist");
 $("goWatch").onclick = () => showView("davedere");
-$("goStats").onclick = () => { state.statsSub = null; state.statsOpen = null; showView("statistiche"); };
+$("goSeen").onclick = () => showView("visti");
+$("statsBtn").onclick = () => { state.statsSub = null; state.statsOpen = null; showView("statistiche"); };
 $("backBtn").onclick = () => {
   if (state.view === "regista" && state.personReturn) return goBackFromPerson();
   if (state.view === "statistiche" && state.statsSub) return statsUp();
+  if (state.view === "statistiche") return showView("collezione");
   showView("home");
 };
 $("homeLink").onclick = () => { state.personReturn = null; showView("home"); };
-$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openForm(null, state.view === "wishlist" ? "wish" : null);
+$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openForm(null, null);
 
 function render(){
   const coll = collection();
-  $("sub").textContent = coll.length ? `${nFilm(coll.length)} in collezione` : "La videoteca ti aspetta";
+  $("sub").textContent = coll.length ? `${coll.length} Blu-ray` : "La videoteca ti aspetta";
   renderHome(); renderColl(); renderLists();
   if (state.view === "regista") renderPerson();
   if (state.view === "statistiche") renderStats();
 }
 function renderHome(){
-  const coll = collection().sort(filmSort), wish = listOf("wish");
+  const coll = collection().sort(filmSort);
   const deco = PALETTE.slice(0, 11).map((c, i) => ({ id: "d" + i, title: "", color: c }));
   const mini = arr => arr.map(d => `<div style="--row:78px;--s:.32">${spineSpan(d)}</div>`).join("");
   $("homeColl").innerHTML = mini(coll.length ? coll.slice(0, 13) : deco);
   $("homeCollSub").textContent = coll.length ? nFilm(coll.length) : "Aggiungi il tuo primo film";
-  $("homeWish").innerHTML = mini([...wish, ...deco].slice(0, 8)) + DISC_SVG;
-  $("homeWishSub").textContent = wish.length ? `${nFilm(wish.length)} da cercare` : "I film che stai cercando";
+  const seen = seenList();
+  $("homeSeen").innerHTML = mini([...seen.slice(-8).reverse(), ...deco.slice(2)].slice(0, 8)) + POP_SVG;
+  $("homeSeenSub").textContent = seen.length ? `${nFilm(seen.length)} ${seen.length === 1 ? "visto" : "visti"} · l'ultimo: ${seen[seen.length - 1].title}` : "Quando ne vedi uno, tocca «Visto!»";
   const watch = listOf("watch").sort(filmSort);
   $("homeWatch").innerHTML = mini([...watch, ...deco.slice(5)].slice(0, 8)) + TICKET_SVG;
   $("homeWatchSub").textContent = watch.length ? `${nFilm(watch.length)} da vedere` : "I film che vuoi vedere";
   const mins = coll.reduce((s, d) => s + (Number(d.runtime) || 0), 0);
-  $("homeStatsSub").textContent = mins ? `${Math.round(mins / 60)} ore di film sugli scaffali` : "Generi, registi, anni";
   $("homeBanner").innerHTML = bannerHTML();
 }
 function matchQ(d, q){ if (!q) return true; q = norm(q); return norm(d.title).includes(q) || norm(d.originalTitle).includes(q) || norm(dirStr(d)).includes(q) || norm(dirsShown(d)).includes(q) || norm(d.cast).includes(q) || castRows(d).some(c => norm(surnameFirst(c.actor)).includes(q)) || (d.genres || []).some(g => norm(g).includes(q)); }
@@ -756,7 +756,7 @@ function renderColl(){
   if (state.mode === "cover"){
     let g = "", lastL = null;
     for (const d of list){ const l = letterOf(d); if (l !== lastL){ g += `<div class="cletter" id="L-${l}">${l}</div>`; lastL = l; } g += coverItemHTML(d); }
-    $("collMain").innerHTML = `<div class="sechead"><h2>Collezione</h2><span>${countTxt}</span></div><div class="cgrid">${g}</div>`;
+    $("collMain").innerHTML = `<div class="sechead"><h2>I miei Blu-ray</h2><span>${countTxt}</span></div><div class="cgrid">${g}</div>`;
     hydrateCovers($("collMain")); state.newId = null; return;
   }
   let html = "", last = null;
@@ -766,34 +766,37 @@ function renderColl(){
     html += `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`;
   }
   html += "</div>";
-  $("collMain").innerHTML = `<div class="sechead"><h2>Collezione</h2><span>${countTxt}</span></div><div class="case">${html}</div>`;
+  $("collMain").innerHTML = `<div class="sechead"><h2>I miei Blu-ray</h2><span>${countTxt}</span></div><div class="case">${html}</div>`;
   requestAnimationFrame(() => fitSpines($("collMain")));
   state.newId = null;
 }
-// Film da vedere: stessa grafica della collezione (scaffali in ordine alfabetico con le lettere)
+// Film da vedere: stessa grafica dei miei Blu-ray, in ordine alfabetico ma senza lettere divisorie
+function renderSeen(){
+  const all = seenList(), q = state.lq, list = all.filter(d => matchQ(d, q));
+  const head = `<div class="sechead"><h2>Film visti</h2><span>${q ? `${list.length} di ${all.length}` : `dal 25/12/2026 · ${nFilm(all.length)}`}</span></div>`;
+  if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Nessun film visto, per ora</h2><p>Quando guardi uno dei Film da vedere, apri la sua scheda e tocca «Visto!»: finisce qui, in ordine di visione.</p></div>`; return; }
+  if (!list.length){ $("listsMain").innerHTML = head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
+  if (state.mode === "cover"){ $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return; }
+  $("listsMain").innerHTML = head + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
+  requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
+}
 function renderWatch(){
   const all = listOf("watch"), q = state.lq, list = all.filter(d => matchQ(d, q)).sort(filmSort);
   const head = `<div class="sechead"><h2>Film da vedere</h2><span>${q ? `${list.length} di ${all.length}` : nFilm(all.length)}</span><button class="linkbtn add" data-watchadd="1">+ Aggiungi</button></div>`;
   if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Cosa vuoi vedere?</h2><p>Scrivi il titolo di un film che vuoi vedere: lo cerco online e prendo locandina, regia, cast e trama. Se trovo più film con quel titolo ti chiedo quale intendi.</p><div class="actions"><button class="btn" data-watchadd="1">Aggiungi un film</button></div></div>`; return; }
   if (!list.length){ $("listsMain").innerHTML = head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
   if (state.mode === "cover"){
-    let g = "", lastL = null;
-    for (const d of list){ const l = letterOf(d); if (l !== lastL){ g += `<div class="cletter">${l}</div>`; lastL = l; } g += coverItemHTML(d); }
-    $("listsMain").innerHTML = head + `<div class="cgrid">${g}</div>`; hydrateCovers($("listsMain")); state.newId = null; return;
+    $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return;
   }
-  let html = "", last = null;
-  for (const d of list){
-    const l = letterOf(d);
-    if (l !== last){ html += `${last === null ? "" : "</div>"}<div class="shelf"><div class="slot"><div class="divider"><b>${l}</b></div></div>`; last = l; }
-    html += `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`;
-  }
-  $("listsMain").innerHTML = head + `<div class="case">${html}</div></div>`;
+  $("listsMain").innerHTML = head + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
   requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
 }
 function renderLists(){
   document.querySelectorAll("#listToggle button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
-  if (state.view === "davedere") return renderWatch();
-  if (state.view !== "wishlist") return;
+  if (state.view === "davedere") renderWatch();
+  if (state.view === "visti") renderSeen();
+}
+function oldListsUnused(){
   const q = state.lq;
   const sec = (k, label, empty) => {
     const all = listOf(k), list = all.filter(d => matchQ(d, q));
@@ -837,7 +840,7 @@ function goBackFromPerson(){
 }
 function starsHTML(r){ return [1,2,3,4,5].map(i => { const f = Math.max(0, Math.min(1, r - (i - 1))) * 100; return `<span class="sg" style="--f:${f}%">★</span>`; }).join(""); }
 function filmRow(d, role){
-  const st = d.list === "watch" ? " · da vedere" : d.list ? " · da trovare" : "";
+  const st = d.list === "seen" ? " · visto" : d.list ? " · da vedere" : "";
   const r = Number(d.rating) || 0;
   return `<button class="drow" data-id="${esc(d.id)}"><span class="th" data-cid="${esc(d.id)}"><span style="--row:58px;--s:.42;display:flex">${spineSpan(d)}</span></span><span class="rinfo"><b>${esc(d.title)}</b><span>${d.year || "anno ?"}${role ? " · " + esc(role) : (d.genres || []).length ? " · " + esc(d.genres.join(", ")) : ""}${st}</span></span>${r ? `<span class="rstars">${starsHTML(r)}</span>` : ""}</button>`;
 }
@@ -1390,8 +1393,8 @@ function renderStats(){
   }
   const nD = new Set(coll.flatMap(dirs).map(pkey)).size, mins = coll.reduce((s, d) => s + (Number(d.runtime) || 0), 0);
   $("viewStats").innerHTML = `<div class="apage">
-    <div class="stat-hero"><div class="num">${coll.length}</div><div class="lbl">film in collezione</div></div>
-    <div class="stat-mini" style="grid-template-columns:repeat(3,1fr)"><div><b>${nD}</b>registi</div><div><b>${Math.round(mins / 60)}</b>ore di film</div><div><b>${listOf("wish").length}</b>da trovare</div></div>
+    <div class="stat-hero"><div class="num">${coll.length}</div><div class="lbl">Blu-ray</div></div>
+    <div class="stat-mini" style="grid-template-columns:repeat(3,1fr)"><div><b>${nD}</b>registi</div><div><b>${Math.round(mins / 60)}</b>ore di film</div><div><b>${listOf("watch").length}</b>da vedere</div></div>
     <h2>Esplora</h2>
     ${Object.entries(SUBS).map(([k, l]) => subcardHTML(k, l, k === "data" ? "" : groups(k).length)).join("")}
   </div>`;
@@ -1427,7 +1430,7 @@ function castHTML(d){
 async function openDetail(id){
   const d = state.films.find(x => x.id === id); if (!d) return;
   const status = listLbl(d);
-  const backLbl = { collezione: "Collezione", wishlist: "Da trovare", davedere: "Film da vedere", statistiche: "Statistiche", regista: state.person ? surnameFirst(state.person) : "Indietro" }[state.view] || "Indietro";
+  const backLbl = { collezione: "I miei Blu-ray", davedere: "Film da vedere", visti: "Film visti", statistiche: "Statistiche", regista: state.person ? surnameFirst(state.person) : "Indietro" }[state.view] || "Indietro";
   const ds = dirs(d);
   const chips = [status, d.kind === "tv" ? "Serie TV" : null, d.edition, d.discs > 1 ? d.discs + " dischi" : null].filter(Boolean);
   $("det").innerHTML = `
@@ -1444,8 +1447,8 @@ async function openDetail(id){
         ${chips.length ? `<div class="chips">${chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>` : ""}
       </div>
     </div>
-    ${d.list === "wish" ? `<button class="btn bigact" id="dGot">Trovato! Mettilo in collezione</button>` : ""}
-    ${d.list === "watch" ? `<button class="btn bigact" id="dSeen">Visto! Toglilo dalla lista</button><div style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost bigact" style="margin:0;flex:1" id="dGot">Comprato: in collezione</button><button class="btn ghost bigact" style="margin:0;flex:1" id="dToWish">Da trovare</button></div>` : ""}
+    ${d.list === "seen" ? `<button class="btn ghost small" id="dSeenDate" style="margin-top:12px">Cambia la data di visione</button>` : ""}
+    ${d.list === "watch" ? `<button class="btn bigact" id="dSeen">Visto!</button><button class="btn ghost bigact" style="margin-top:8px" id="dGot">Comprato: mettilo nei miei Blu-ray</button>` : ""}
     ${d.trailer || d.imdb ? `<div class="links">${d.trailer ? `<a class="btn ghost small" href="https://www.youtube.com/watch?v=${encodeURIComponent(d.trailer)}" target="_blank" rel="noopener">▶ Trailer</a>` : ""}${d.imdb ? `<a class="btn ghost small" href="https://www.imdb.com/title/${encodeURIComponent(d.imdb)}/" target="_blank" rel="noopener">IMDb</a>` : ""}</div>` : ""}
     ${d.summary ? `<div class="dsec"><h4>Trama</h4><div class="box">${esc(d.summary)}</div></div>` : ""}
     ${(d.genres || []).length ? `<div class="dsec"><h4>Genere</h4><div class="box">${d.genres.map(esc).join(", ")}</div></div>` : ""}
@@ -1470,17 +1473,35 @@ async function openDetail(id){
     $("detOv").hidden = true; render();
   };
   if ($("dGot")) $("dGot").onclick = () => moveTo(id, null);
-  if ($("dToWish")) $("dToWish").onclick = () => moveTo(id, "wish");
   if ($("dSeen")) $("dSeen").onclick = async () => {
-    if (!(await askConfirm("L'hai visto?", `«${d.title}» viene tolto dalla lista dei film da vedere.`, "Togli"))) return;
-    state.films = state.films.filter(x => x.id !== id); dropCover(id); try { await idb.del(id); } catch(e){} try { persist(); } catch(e){}
-    $("detOv").hidden = true; render();
+    if (!(await askConfirm("L'hai visto?", `«${d.title}» passa tra i Film visti, con la data di oggi.`, "Visto!"))) return;
+    const now = new Date(), i = state.films.findIndex(x => x.id === id);
+    state.films[i] = { ...d, list: "seen", seenAt: dayKey(now), seenOrder: now.toISOString(), updatedAt: now.toISOString() };
+    state.newId = id; try { persist(); } catch(e){}
+    $("detOv").hidden = true; showView("visti");
+  };
+  if ($("dSeenDate")) $("dSeenDate").onclick = () => {
+    $("menu").innerHTML = `<h3>Data di visione</h3><p>Quando hai visto «${esc(d.title)}»?</p>
+      <input class="field" id="sdVal" inputmode="numeric" autocomplete="off" value="${esc(d.seenAt ? fmtDate(d.seenAt) : "")}" placeholder="es. 27122026">
+      <div class="err" id="sdErr"></div>
+      <div class="actions"><button class="btn ghost" id="sdNo">Annulla</button><button class="btn" id="sdOk">Salva</button></div>`;
+    $("menuOv").hidden = false;
+    $("sdVal").addEventListener("input", e => { const dg = e.target.value.replace(/\D/g, "").slice(0, 8); e.target.value = dg.length > 4 ? dg.slice(0, 2) + "-" + dg.slice(2, 4) + "-" + dg.slice(4) : dg.length > 2 ? dg.slice(0, 2) + "-" + dg.slice(2) : dg; });
+    $("sdNo").onclick = () => { $("menuOv").hidden = true; };
+    $("sdOk").onclick = () => {
+      const p = parseRelease($("sdVal").value);
+      if (!p || !p.date){ $("sdErr").textContent = "Scrivi la data completa, per esempio 27-12-2026."; return; }
+      const i = state.films.findIndex(x => x.id === id);
+      state.films[i] = { ...state.films[i], seenAt: p.date, updatedAt: new Date().toISOString() };
+      try { persist(); } catch(e){}
+      $("menuOv").hidden = true; $("detOv").hidden = true; render(); openDetail(id);
+    };
   };
 }
 $("detOv").addEventListener("click", e => { if (e.target.id === "detOv") $("detOv").hidden = true; });
 async function moveTo(id, to){
   const d = state.films.find(x => x.id === id); if (!d) return;
-  const msg = to === "wish" ? ["Spostare in Da trovare?", `«${d.title}» passa nella lista dei film da comprare.`, "Sposta"] : ["Mettere in collezione?", `«${d.title}» va sullo scaffale, al suo posto in ordine alfabetico.`, "Conferma"];
+  const msg = ["Mettere nei miei Blu-ray?", `«${d.title}» va sullo scaffale, al suo posto in ordine alfabetico.`, "Conferma"];
   if (!(await askConfirm(...msg))) return;
   const i = state.films.findIndex(x => x.id === id);
   const nd = { ...d, updatedAt: new Date().toISOString() };
@@ -1488,7 +1509,7 @@ async function moveTo(id, to){
   state.films[i] = nd; state.newId = id;
   try { persist(); } catch(e){}
   $("detOv").hidden = true;
-  if (!to) showView("collezione"); else if (to === "wish") showView("wishlist"); else render();
+  if (!to) showView("collezione"); else render();
 }
 
 /* ---------- Film da vedere: aggiunta veloce dal titolo ---------- */
@@ -1630,7 +1651,7 @@ $("gList").addEventListener("click", async e => {
   }
   if (act === "del"){
     const n = genreCount(g);
-    if (!(await askConfirm(`Eliminare «${g}»?`, n ? `Il genere verrà tolto da ${nFilm(n)}. I film restano in collezione.` : "Non è usato da nessun film.", "Elimina", true))) return;
+    if (!(await askConfirm(`Eliminare «${g}»?`, n ? `Il genere verrà tolto da ${nFilm(n)}. I film restano nei miei Blu-ray.` : "Non è usato da nessun film.", "Elimina", true))) return;
     try { replaceGenre(g, null); } catch(err){ $("gErr").textContent = "Non riesco a salvare: memoria piena."; return; }
     drawGenreMgr(); drawGenres(); render();
   }
@@ -1658,8 +1679,8 @@ function openForm(d, list){
   state.formScroll = window.scrollY;
   state.editing = d ? d.id : null; state.formList = d ? (d.list || null) : list;
   state.pending = null; state.fgenres = [...(d?.genres || [])]; state.color = d?.color || "";
-  $("formTitle").textContent = d ? "Modifica film" : list === "watch" ? "Nuovo film da vedere" : list ? "Nuovo film da trovare" : "Nuovo film";
-  $("fSave").textContent = d ? "Salva" : list ? "Aggiungi alla lista" : "Metti in collezione";
+  $("formTitle").textContent = d ? "Modifica film" : list ? "Nuovo film da vedere" : "Nuovo film";
+  $("fSave").textContent = d ? "Salva" : list ? "Aggiungi alla lista" : "Metti nei miei Blu-ray";
   $("fDirAc").hidden = true;
   const fmt = d?.format || "Blu-ray";
   $("fFormat").innerHTML = [...new Set([...FORMATS, fmt])].map(f => `<option ${f === fmt ? "selected" : ""}>${esc(f)}</option>`).join("");
@@ -1747,7 +1768,7 @@ function findDupes(title, year, exceptId){
   const t = dupKey(title); if (!t) return [];
   return state.films.filter(d => d.id !== exceptId && dupKey(d.title) === t && (!year || !d.year || Math.abs(d.year - year) <= 1));
 }
-const whereLbl = d => d.list === "watch" ? "tra quelli da vedere" : d.list ? "tra quelli da trovare" : "in collezione";
+const whereLbl = d => d.list === "seen" ? "tra i film visti" : d.list ? "tra quelli da vedere" : "nei tuoi Blu-ray";
 async function confirmDupes(title, year, exceptId){
   const dup = findDupes(title, year, exceptId);
   if (!dup.length) return true;
@@ -1879,7 +1900,7 @@ async function exportCSV(){
     Number(d.rating) > 0 ? String(d.rating).replace(".", ",") : "", (d.genres || []).join(", "), d.format || "Blu-ray", d.edition || "", d.discs || "",
     castRows(d).map(c => surnameFirst(c.actor) + (c.role ? " — " + c.role : "")).join(" / "), (d.summary || "").replace(/\s*\n\s*/g, " "), d.languages || "", d.classification || "",
     d.imdb ? `https://www.imdb.com/title/${d.imdb}/` : "", d.trailer ? `https://www.youtube.com/watch?v=${d.trailer}` : "", (d.notes || "").split("\n").join(" / "),
-    d.list === "watch" ? "Da vedere" : d.list ? "Da trovare" : "Collezione"]);
+    d.list === "seen" ? "Visto" + (d.seenAt ? " il " + fmtDate(d.seenAt) : "") : d.list ? "Da vedere" : "I miei Blu-ray"]);
   const cell = v => { const t = String(v ?? ""); return /[";\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const csv = "﻿" + [cols, ...rows].map(r => r.map(cell).join(";")).join("\r\n");
   return shareOrDownload(new File([csv], `videoteca-${new Date().toISOString().slice(0,10)}.csv`, { type: "text/csv" }), "File pronto: aprilo con Excel o Numbers.");
@@ -1904,7 +1925,7 @@ function parseBackup(text){
     color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null,
     coverUrl: typeof d.coverUrl === "string" && /^https:\/\//.test(d.coverUrl) ? d.coverUrl : null, coverLocal: false,
     coverData: typeof d.coverData === "string" && /^data:image\//.test(d.coverData) ? d.coverData : null,
-    ...(d.list === "watch" ? { list: "watch" } : d.list === "wish" || d.list === "incoming" ? { list: "wish" } : {}),
+    ...(d.list === "seen" ? { list: "seen", ...(typeof d.seenAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.seenAt) ? { seenAt: d.seenAt } : {}), ...(typeof d.seenOrder === "string" ? { seenOrder: d.seenOrder } : {}) } : d.list === "watch" || d.list === "wish" || d.list === "incoming" ? { list: "watch" } : {}),
     createdAt: typeof d.createdAt === "string" ? d.createdAt : new Date().toISOString() }));
   if (!out.length) throw new Error("Nel file non ho trovato film.");
   for (const f of ["personInfo", "personPhotos", "personPhotoUrls", "personAuto", "personManual"]) if (data && data[f] && typeof data[f] === "object") out[f] = data[f];
@@ -2113,6 +2134,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape"){ if (!$("cfO
 /* ---------- Avvio ---------- */
 $("credits").innerHTML = `<b>Videoteca</b><br>Versione ${APP_VERSION} · by Massimo Merigo`;
 state.films = load();
+// La lista "Da trovare" non c'è più: i suoi film passano tra i Film da vedere
+if (state.films.some(d => d.list === "wish" || d.list === "incoming")){ state.films = state.films.map(d => d.list === "wish" || d.list === "incoming" ? { ...d, list: "watch" } : d); try { persist(); } catch(e){} }
 fixNames().then(() => render()).catch(() => {});
 state.mode = getMeta().viewMode === "cover" ? "cover" : "spine";
 if (!getMeta().firstSeenAt) setMeta("firstSeenAt", new Date().toISOString());
