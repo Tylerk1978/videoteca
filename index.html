@@ -366,6 +366,22 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 html.homeview .home{padding-top:30px}
 #goSeen .card-title{white-space:normal;font-size:27px;line-height:1.02}
 #goSeen .card-title small{display:block;font-size:.72em;font-weight:600;opacity:.85}
+.provbox{padding:10px 13px}
+.pgrp{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.plbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.plogos{display:flex;flex-wrap:wrap;gap:10px}
+.plogo{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;text-align:center}
+.plogo img{width:44px;height:44px;border-radius:10px;display:block}
+.plogo small{font-size:10px;line-height:1.15;color:var(--muted)}
+.plogo-t{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:#3d3226;font-size:9px;padding:2px}
+.pfoot{font-size:11px;color:var(--muted);margin-top:4px}
+.pfoot a{color:var(--accent)}
+.pfilter{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;margin-top:-4px;-webkit-overflow-scrolling:touch}
+.pfilter button{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid #3d3226;color:var(--ink);border-radius:999px;padding:6px 12px 6px 8px;font:500 13px Inter,sans-serif;cursor:pointer}
+.pfilter button img{width:22px;height:22px;border-radius:6px}
+.pfilter button small{color:var(--muted);font-size:11px}
+.pfilter button.on{background:var(--accent);color:#1b140e;border-color:var(--accent)}
+.pfilter button.on small{color:#3a2c1f}
 .walist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .waitem{display:flex;gap:12px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.04);border:1px solid #3d3226;border-radius:12px;padding:8px;color:var(--ink);cursor:pointer;font:inherit}
 .waitem .wth{flex:0 0 52px;height:78px;border-radius:5px;overflow:hidden;background:#2a221a}
@@ -541,7 +557,7 @@ html.homeview .home{padding-top:30px}
 
 <script>
 (() => {
-const APP_VERSION = "3.5";
+const APP_VERSION = "3.6";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -785,19 +801,26 @@ function renderSeen(){
   requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
 }
 function renderWatch(){
-  const all = listOf("watch"), q = state.lq, list = all.filter(d => matchQ(d, q)).sort(filmSort);
+  const all = listOf("watch"), q = state.lq;
+  // piattaforme in abbonamento (o gratis) presenti tra i film da vedere
+  const pm = new Map(); for (const d of all) for (const p of [...(d.providers?.flat || []), ...(d.providers?.free || [])]) { const k = p.name; if (!pm.has(k)) pm.set(k, { p, n: 0 }); pm.get(k).n++; }
+  const plats = [...pm.values()].sort((a, b) => b.n - a.n || a.p.name.localeCompare(b.p.name));
+  if (state.prov && !pm.has(state.prov)) state.prov = "";
+  const onProv = d => !state.prov || [...(d.providers?.flat || []), ...(d.providers?.free || [])].some(p => p.name === state.prov);
+  const list = all.filter(d => matchQ(d, q) && onProv(d)).sort(filmSort);
+  const pbar = plats.length ? `<div class="pfilter"><button data-prov="" class="${state.prov ? "" : "on"}">Tutti</button>${plats.map(({ p, n }) => `<button data-prov="${esc(p.name)}" class="${state.prov === p.name ? "on" : ""}">${p.logo ? `<img src="https://image.tmdb.org/t/p/w92${esc(p.logo)}" alt="">` : ""}${esc(p.name)} <small>${n}</small></button>`).join("")}</div>` : "";
   const head = `<div class="sechead"><h2>Film da vedere</h2><span>${q ? `${list.length} di ${all.length}` : nFilm(all.length)}</span><button class="linkbtn add" data-watchadd="1">+ Aggiungi</button></div>`;
   if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Cosa vuoi vedere?</h2><p>Scrivi il titolo di un film che vuoi vedere: lo cerco online e prendo locandina, regia, cast e trama. Se trovo più film con quel titolo ti chiedo quale intendi.</p><div class="actions"><button class="btn" data-watchadd="1">Aggiungi un film</button></div></div>`; return; }
-  if (!list.length){ $("listsMain").innerHTML = head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
+  if (!list.length){ $("listsMain").innerHTML = head + pbar + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
   if (state.mode === "cover"){
-    $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return;
+    $("listsMain").innerHTML = head + pbar + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return;
   }
-  $("listsMain").innerHTML = head + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
+  $("listsMain").innerHTML = head + pbar + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
   requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
 }
 function renderLists(){
   document.querySelectorAll("#listToggle button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
-  if (state.view === "davedere") renderWatch();
+  if (state.view === "davedere"){ renderWatch(); setTimeout(refreshWatchProviders, 300); }
   if (state.view === "visti") renderSeen();
 }
 function oldListsUnused(){
@@ -828,6 +851,7 @@ $("collMain").addEventListener("click", e => {
 });
 $("listsMain").addEventListener("click", e => {
   if (e.target.closest("[data-watchadd]")) return openWatchAdd();
+  const pf = e.target.closest("[data-prov]"); if (pf){ state.prov = pf.dataset.prov; return renderWatch(); }
   const a = e.target.closest("[data-add]"); if (a) return openForm(null, a.dataset.add);
   const it = e.target.closest(".citem, .spine"); if (it) openDetail(it.dataset.id);
 });
@@ -1453,6 +1477,7 @@ async function openDetail(id){
     ${d.list === "seen" ? `<button class="btn ghost small" id="dSeenDate" style="margin-top:12px">Cambia la data di visione</button>` : ""}
     ${d.list === "watch" ? `<button class="btn bigact" id="dSeen">Visto!</button><button class="btn ghost bigact" style="margin-top:8px" id="dGot">Comprato: mettilo nei miei Blu-ray</button>` : ""}
     ${d.trailer || d.imdb ? `<div class="links">${d.trailer ? `<a class="btn ghost small" href="https://www.youtube.com/watch?v=${encodeURIComponent(d.trailer)}" target="_blank" rel="noopener">▶ Trailer</a>` : ""}${d.imdb ? `<a class="btn ghost small" href="https://www.imdb.com/title/${encodeURIComponent(d.imdb)}/" target="_blank" rel="noopener">IMDb</a>` : ""}</div>` : ""}
+    ${d.list === "watch" ? `<div class="dsec"><h4>Dove vederlo</h4><div class="box provbox" id="dProv"></div></div>` : ""}
     ${d.summary ? `<div class="dsec"><h4>Trama</h4><div class="box">${esc(d.summary)}</div></div>` : ""}
     ${(d.genres || []).length ? `<div class="dsec"><h4>Genere</h4><div class="box">${d.genres.map(esc).join(", ")}</div></div>` : ""}
     ${d.cast ? `<div class="dsec"><h4>Cast</h4><div class="box cast">${castHTML(d)}</div></div>` : ""}
@@ -1466,6 +1491,7 @@ async function openDetail(id){
   const src = await coverSrc(d);
   if (src) await new Promise(res => { $("dCover").innerHTML = `<img src="${esc(src)}" alt="">`; const im = $("dCover").querySelector("img"); const t = setTimeout(res, 700); im.onload = () => { clearTimeout(t); res(); }; im.onerror = () => { clearTimeout(t); $("dCover").innerHTML = spineSpan(d); res(); }; });
   $("detOv").hidden = false; $("det").scrollTop = 0;
+  if (d.list === "watch") fillProviders(d);
   $("dClose").onclick = () => { $("detOv").hidden = true; };
   $("dBack").onclick = () => $("dClose").click();
   $("dEdit").onclick = () => { $("detOv").hidden = true; openForm(d, d.list || null); };
@@ -1517,6 +1543,63 @@ async function moveTo(id, to){
   try { persist(); } catch(e){}
   $("detOv").hidden = true;
   if (!to) showView("collezione"); else render();
+}
+
+/* ---------- Dove vederlo: piattaforme streaming in Italia (TMDB, dati JustWatch) ---------- */
+const PROV_DAYS = 3;
+const provName = n => String(n || "").replace(/\s+(basic|standard)?\s*with ads$/i, "").trim();
+async function tmdbIdFor(d){
+  if (d.tmdbId) return d.tmdbId;
+  let id = null;
+  if (d.imdb){ try { const j = await tmdbGet(`/find/${d.imdb}?external_source=imdb_id`); id = (j.movie_results || [])[0]?.id || null; } catch(e){} }
+  if (!id){
+    try {
+      const j = await tmdbGet("/search/movie?language=it-IT&query=" + encodeURIComponent(d.title) + (d.year ? "&year=" + d.year : ""));
+      const t = tkey(d.title), o = tkey(d.originalTitle);
+      const r = (j.results || []).find(x => (tkey(x.title) === t || tkey(x.original_title) === t || (o && tkey(x.original_title) === o)) && (!d.year || Math.abs((parseInt((x.release_date || "").slice(0, 4), 10) || d.year) - d.year) <= 1));
+      id = r ? r.id : null;
+    } catch(e){}
+  }
+  if (id){ const f = state.films.find(x => x.id === d.id); if (f){ f.tmdbId = id; try { persist(); } catch(e){} } }
+  return id;
+}
+async function fetchProviders(d){
+  const id = await tmdbIdFor(d);
+  if (!id){ const pr = { at: new Date().toISOString(), none: true }; const f = state.films.find(x => x.id === d.id); if (f){ f.providers = pr; try { persist(); } catch(e){} } return pr; }
+  const j = await tmdbGet(`/movie/${id}/watch/providers`);
+  const it = (j.results || {}).IT || {};
+  const map = arr => { const seen = new Set(), out = []; for (const p of (arr || []).sort((a, b) => (a.display_priority || 99) - (b.display_priority || 99))){ const n = provName(p.provider_name); if (seen.has(n)) continue; seen.add(n); out.push({ id: p.provider_id, name: n, logo: p.logo_path || null }); } return out; };
+  const pr = { at: new Date().toISOString(), link: it.link || null, flat: map(it.flatrate), free: map([...(it.free || []), ...(it.ads || [])]), rent: map(it.rent), buy: map(it.buy) };
+  const f = state.films.find(x => x.id === d.id); if (f){ f.providers = pr; try { persist(); } catch(e){} }
+  return pr;
+}
+const provStale = d => !d.providers || daysSince(d.providers.at) >= PROV_DAYS;
+let provRun = null;
+async function refreshWatchProviders(){
+  if (provRun || !tmdbKey() || !navigator.onLine) return;
+  const list = listOf("watch").filter(provStale); if (!list.length) return;
+  provRun = true; let i = 0, changed = 0;
+  const w = async () => { while (i < list.length){ const d = list[i++]; try { if (await fetchProviders(d)) changed++; } catch(e){} } };
+  try { await Promise.all([w(), w(), w()]); } finally { provRun = null; }
+  if (changed && state.view === "davedere") renderWatch();
+}
+const provLogo = p => p.logo ? `<img src="https://image.tmdb.org/t/p/w92${esc(p.logo)}" alt="${esc(p.name)}" title="${esc(p.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'plogo-t',textContent:this.alt}))">` : `<span class="plogo-t">${esc(p.name)}</span>`;
+function providersHTML(pr){
+  if (!pr || pr.none) return `<p class="note" style="margin:0">Non sono riuscita a trovare il film su TMDB: controlla che titolo e anno siano giusti (Modifica).</p>`;
+  const groups = [["In abbonamento", pr.flat], ["Gratis", pr.free], ["Noleggio", pr.rent], ["Acquisto", pr.buy]].filter(g => g[1] && g[1].length);
+  const when = daysSince(pr.at);
+  return (groups.length ? groups.map(([l, arr]) => `<div class="pgrp"><span class="plbl">${l}</span><div class="plogos">${arr.map(p => `<span class="plogo">${provLogo(p)}<small>${esc(p.name)}</small></span>`).join("")}</div></div>`).join("")
+    : `<p class="note" style="margin:0">Al momento non è disponibile in streaming in Italia.</p>`)
+    + `<div class="pfoot">${pr.link ? `<a href="${esc(pr.link)}" target="_blank" rel="noopener">Apri su JustWatch ›</a> · ` : ""}Dati JustWatch via TMDB · aggiornati ${when === 0 ? "oggi" : when === 1 ? "ieri" : when + " giorni fa"}</div>`;
+}
+async function fillProviders(d){
+  const box = $("dProv"); if (!box) return;
+  if (!tmdbKey()){ box.innerHTML = `<p class="note" style="margin:0">Per sapere dove vederlo serve la chiave TMDB: <b>Impostazioni → TMDB</b>.</p>`; return; }
+  if (d.providers) box.innerHTML = providersHTML(d.providers);
+  if (!provStale(d) || !navigator.onLine){ if (!d.providers) box.innerHTML = `<p class="note" style="margin:0">Serve internet per cercarlo.</p>`; return; }
+  if (!d.providers) box.innerHTML = `<p class="note" style="margin:0">Cerco dove vederlo…</p>`;
+  let pr = null; try { pr = await fetchProviders(d); } catch(e){}
+  if ($("dProv") && box.isConnected) box.innerHTML = pr ? providersHTML(pr) : (d.providers ? providersHTML(d.providers) : providersHTML(null));
 }
 
 /* ---------- Film da vedere: aggiunta veloce dal titolo ---------- */
@@ -1579,7 +1662,7 @@ async function addWatch(r){
   const film = { id, title: r.title, originalTitle: r.originalTitle || null, directors: pick(extra.directors, r.directors || []), year: r.year || null,
     ...(r.releaseDate ? { releaseDate: r.releaseDate } : {}), runtime: extra.runtime || r.runtime || null, genres: pick(extra.genres, r.genres || []).length ? pick(extra.genres, r.genres) : null,
     summary: extra.summary || r.summary || null, cast: extra.cast || null, imdb: extra.imdb || null, trailer: extra.trailer || null, languages: extra.languages || null,
-    format: "Blu-ray", list: "watch", createdAt: new Date().toISOString() };
+    ...(r.tmdbId ? { tmdbId: r.tmdbId } : {}), format: "Blu-ray", list: "watch", createdAt: new Date().toISOString() };
   if (r.art){ try { Object.assign(film, await storeCoverFromUrl(id, r.art)); } catch(e){} }
   state.films.push(film); state.newId = id;
   try { persist(); } catch(e){ $("waMsg").textContent = errText(e); return; }
@@ -1929,6 +2012,8 @@ function parseBackup(text){
     cast: str(d.cast), summary: str(d.summary, 6000), languages: str(d.languages, 200), classification: str(d.classification, 20),
     trailer: typeof d.trailer === "string" && /^[\w-]{6,}$/.test(d.trailer) ? d.trailer : null, imdb: typeof d.imdb === "string" && /^tt\d+$/.test(d.imdb) ? d.imdb : null,
     notes: str(d.notes), kind: d.kind === "tv" ? "tv" : "movie",
+    ...(parseInt(d.tmdbId, 10) > 0 ? { tmdbId: parseInt(d.tmdbId, 10) } : {}),
+    ...(d.providers && typeof d.providers === "object" && typeof d.providers.at === "string" ? { providers: d.providers } : {}),
     color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null,
     coverUrl: typeof d.coverUrl === "string" && /^https:\/\//.test(d.coverUrl) ? d.coverUrl : null, coverLocal: false,
     coverData: typeof d.coverData === "string" && /^data:image\//.test(d.coverData) ? d.coverData : null,
