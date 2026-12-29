@@ -373,6 +373,11 @@ html.homeview #homeLink{position:relative;display:inline-block;padding:14px 2px 
 html.homeview #homeLink::before,html.homeview #homeLink::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,#d6a756 0 6px,transparent 6px 11px);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);opacity:.8}
 html.homeview #homeLink::before{top:0}
 html.homeview #homeLink::after{bottom:0}
+/* Pagina principale: tab più in basso e più distanziati, con filetto dorato sotto il titolo */
+@media (min-height:701px){
+html.homeview .home{padding-top:48px;gap:22px}
+html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14px;background:linear-gradient(90deg,transparent,#d6a756,transparent);opacity:.55}
+}
 #goSeen .card-title{white-space:normal;font-size:27px;line-height:1.02}
 #goSeen .card-title small{display:block;font-size:.72em;font-weight:600;opacity:.85}
 .provbox{padding:10px 13px}
@@ -566,7 +571,7 @@ html.homeview #homeLink::after{bottom:0}
 
 <script>
 (() => {
-const APP_VERSION = "3.7";
+const APP_VERSION = "3.8";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
