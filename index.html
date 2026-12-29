@@ -361,6 +361,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .cline{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #3d3226}
 .cline:last-child{border-bottom:0}
 .cline span{color:var(--muted);text-align:right}
+html.homeview .home{padding-top:30px}
 #goSeen .card-title{white-space:normal;font-size:27px;line-height:1.02}
 #goSeen .card-title small{display:block;font-size:.72em;font-weight:600;opacity:.85}
 .walist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
@@ -538,7 +539,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 
 <script>
 (() => {
-const APP_VERSION = "3.2";
+const APP_VERSION = "3.3";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -896,8 +897,7 @@ $("viewPerson").addEventListener("click", e => {
 const FILM_RE = /\b(director|filmmaker|film|films|actor|actress|screenwriter|producer|animator|animation|cinematographer|comedian)\b|regista|attore|attrice|sceneggiatore|produttore|animatore|fumettista|cinematografic/i;
 async function wikiPages(lang, params, size = 1000){
   const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages|description&piprop=thumbnail&pithumbsize=${size}&` + params;
-  const r = await fetch(u); if (!r.ok) throw 0;
-  const j = await r.json(); return Object.values(j.query?.pages || {}).filter(p => !("missing" in p));
+  const j = await getJSON(u); return Object.values(j.query?.pages || {}).filter(p => !("missing" in p));
 }
 // quick = per la ricerca automatica: foto più piccola e si ferma alla prima lingua che trova qualcosa
 async function wikiCandidates(name, quick){
@@ -2100,10 +2100,88 @@ function openBackupMenu(msg){
   $("mImport").onclick = () => { $("importFile").value = ""; $("importFile").click(); };
   $("mSnap").onclick = openSnapshots;
 }
+/* ---------- Completamento automatico: locandine, foto e biografie mancanti ----------
+   Parte da solo quando apri l'app con internet. Usa le stesse regole dei comandi manuali:
+   non tocca mai quello che hai già (o scritto/caricato tu); se per una persona trova più foto
+   la mette in «Scegli le foto». Chi non ha dato risultati viene riprovato solo dopo 30 giorni. */
+let autoRun = null;
+const autoOn = () => !getMeta().autoFillOff;
+function autoMissFresh(kind, k){ const d = ((getMeta().autoMiss || {})[kind] || {})[k]; return d && daysSince(d) < (kind === "photo" ? 7 : 30); }
+async function autoFill(force){
+  if (autoRun || !navigator.onLine || (!force && !autoOn())) return;
+  if (!force){ const last = getMeta().autoFillAt; if (last && Date.now() - new Date(last).getTime() < 6 * 3600000) return; }
+  const run = autoRun = { stop: false, phase: "", done: 0, total: 0, found: 0, choose: 0 };
+  let miss = {}, nMiss = 0;
+  const flushMiss = () => { if (!nMiss) return; const m = { ...(getMeta().autoMiss || {}) }; for (const [kind, o] of Object.entries(miss)) m[kind] = { ...(m[kind] || {}), ...o }; setMeta("autoMiss", m); miss = {}; nMiss = 0; };
+  const noteMiss = (kind, k) => { (miss[kind] = miss[kind] || {})[k] = dayKey(); if (++nMiss >= 25) flushMiss(); };
+  const pool = async (items, fn) => { let i = 0; const w = async () => { while (!run.stop && i < items.length){ const it = items[i++]; try { await fn(it); } catch(e){} run.done++; } }; await Promise.all([w(), w()]); };
+  try {
+    // 1) Locandine
+    const films = state.films.filter(d => !d.coverUrl && !d.coverLocal && !autoMissFresh("poster", d.id));
+    Object.assign(run, { phase: "locandine", done: 0, total: films.length });
+    let newCovers = 0;
+    await pool(films, async d => {
+      const hit = bestMatch(d, await searchFilms(d.title)) || (d.originalTitle ? bestMatch(d, await searchFilms(d.originalTitle)) : null);
+      if (!hit){ noteMiss("poster", d.id); return; }
+      const c = await storeCoverFromUrl(d.id, hit.art); const cur = state.films.find(x => x.id === d.id);
+      if (cur && !cur.coverUrl && !cur.coverLocal){ Object.assign(cur, c); persist(); run.found++; newCovers++; }
+    });
+    if (newCovers && !run.stop) render();
+    // 2) Foto di attori e registi
+    if (!run.stop){
+      const waiting = getChoices(), people = [];
+      for (const n of allPeople()){ const k = pkey(n); if (!waiting[k] && !autoMissFresh("photo", k) && !(await personHasPhoto(k))) people.push(n); }
+      Object.assign(run, { phase: "foto", done: 0, total: people.length });
+      await pool(people, async n => { const r = await autoPersonPhoto(n); if (r === "new") run.found++; else if (r === "choose") run.choose++; else if (r === "none") noteMiss("photo", pkey(n)); });
+      Object.keys(pPhotoURLs).forEach(dropPersonURL);
+    }
+    // 3) Biografie
+    if (!run.stop){
+      const info = getMeta().personInfo || {};
+      const people = allPeople().filter(n => !(info[pkey(n)] || "").trim() && !autoMissFresh("bio", pkey(n)));
+      Object.assign(run, { phase: "biografie", done: 0, total: people.length });
+      let pending = {};
+      const flush = () => { if (!Object.keys(pending).length) return; const cur = { ...(getMeta().personInfo || {}) }; for (const [k, v] of Object.entries(pending)) if (!(cur[k] || "").trim()) cur[k] = v; setMeta("personInfo", cur); setMeta("lastChangeAt", new Date().toISOString()); pending = {}; };
+      await pool(people, async n => {
+        const b = await findBio(n);
+        if (b && b.error) return; // problema di rete: riprovo la prossima volta
+        if (b){ pending[pkey(n)] = bioText(b); run.found++; if (Object.keys(pending).length >= 20) flush(); }
+        else noteMiss("bio", pkey(n));
+      });
+      flush();
+    }
+    if (!run.stop) setMeta("autoFillAt", new Date().toISOString());
+  } finally { try { flushMiss(); } catch(e){} autoRun = null; }
+}
+function autoStatusText(){
+  if (autoRun) return `In corso: ${autoRun.phase} ${autoRun.done} di ${autoRun.total}${autoRun.found ? ` · ${autoRun.found} trovate` : ""}${autoRun.choose ? ` · ${autoRun.choose} foto da scegliere` : ""}`;
+  if (!autoOn()) return "Spento";
+  const at = getMeta().autoFillAt; if (!at) return "Acceso: parte quando apri l'app con internet";
+  const n = daysSince(at); return `Acceso · ultimo completamento ${n === 0 ? "oggi" : n === 1 ? "ieri" : n + " giorni fa"}`;
+}
+let autoTimer = null;
+function openAutoFill(){
+  const draw = () => {
+    if (!$("afStat")) { clearInterval(autoTimer); return; }
+    $("afStat").textContent = autoStatusText();
+    $("afGo").textContent = autoRun ? "Ferma" : "Completa adesso";
+  };
+  $("menu").innerHTML = `<h3>Completa in automatico</h3>
+    <p>Quando apri l'app con internet (al massimo ogni 6 ore), cerco da sola, in sottofondo, <b>locandine</b>, <b>foto</b> e <b>biografie</b> di attori e registi che mancano. Quello che hai già non viene mai toccato. Se per una persona trovo più foto, la metto in «Foto di attori e registi → Scegli le foto» e decidi tu. Chi non ha dato risultati lo riprovo più avanti (le foto dopo una settimana, il resto dopo un mese).</p>
+    <p id="afStat" style="font-weight:600"></p>
+    <div class="sortseg"><button data-af="on" class="${autoOn() ? "on" : ""}">Acceso</button><button data-af="off" class="${autoOn() ? "" : "on"}">Spento</button></div>
+    <div class="actions"><button class="btn ghost" id="afBack">Indietro</button><button class="btn" id="afGo"></button></div>`;
+  $("menuOv").hidden = false; $("menu").scrollTop = 0;
+  $("menu").querySelectorAll("[data-af]").forEach(b => b.onclick = () => { setMeta("autoFillOff", b.dataset.af === "off" ? true : null); if (b.dataset.af === "off" && autoRun) autoRun.stop = true; openAutoFill(); });
+  $("afBack").onclick = () => { clearInterval(autoTimer); openMissingMenu(); };
+  $("afGo").onclick = () => { if (autoRun){ autoRun.stop = true; } else { if (!navigator.onLine){ $("afStat").textContent = "Serve la connessione a internet."; return; } autoFill(true); } setTimeout(draw, 200); };
+  clearInterval(autoTimer); autoTimer = setInterval(draw, 1000); draw();
+}
 function openMissingMenu(){
   const noCover = state.films.filter(d => !d.coverUrl && !d.coverLocal).length, nCh = Object.keys(getChoices()).length;
   $("menu").innerHTML = `
     <h3>Info mancanti</h3>
+    <button class="item" id="mAuto">Completa in automatico<small>${esc(autoStatusText())}</small></button>
     <button class="item" id="mPosters">Locandine mancanti<small>${noCover ? `${noCover === 1 ? "1 film senza locandina" : noCover + " film senza locandina"}: le cerco online` : "Tutti i film hanno la locandina"}</small></button>
     <button class="item" id="mPhotos">Foto di attori e registi<small>${nCh ? `${plural(nCh, "persona", "persone")} con più foto da scegliere` : "Cerca online le foto che mancano"}</small></button>
     <button class="item" id="mBios">Biografie di attori e registi<small>Scarica in un colpo le biografie che mancano</small></button>
@@ -2111,6 +2189,7 @@ function openMissingMenu(){
   $("menuOv").hidden = false; $("menu").scrollTop = 0;
   $("mBack").onclick = () => openMenu();
   $("mClose").onclick = () => { $("menuOv").hidden = true; };
+  $("mAuto").onclick = openAutoFill;
   $("mPosters").onclick = openPostersMenu;
   $("mPhotos").onclick = openPersonPhotosMenu;
   $("mBios").onclick = openBiosMenu;
@@ -2147,7 +2226,9 @@ if (!getMeta().firstSeenAt) setMeta("firstSeenAt", new Date().toISOString());
 applyTextScale();
 showView((location.hash || "").slice(1), false);
 snapDaily();
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ snapDaily(); try { $("homeBanner").innerHTML = bannerHTML(); } catch(e){} } });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible"){ snapDaily(); try { $("homeBanner").innerHTML = bannerHTML(); } catch(e){} setTimeout(() => autoFill(false), 3000); } });
+setTimeout(() => autoFill(false), 4000);
+window.addEventListener("online", () => setTimeout(() => autoFill(false), 3000));
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
 if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
