@@ -373,6 +373,27 @@ html.homeview #homeLink{position:relative;display:inline-block;padding:14px 2px 
 html.homeview #homeLink::before,html.homeview #homeLink::after{content:"";position:absolute;left:0;right:0;height:8px;background:repeating-linear-gradient(90deg,#d6a756 0 6px,transparent 6px 11px);-webkit-mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);opacity:.8}
 html.homeview #homeLink::before{top:0}
 html.homeview #homeLink::after{bottom:0}
+/* Valutazione dei film visti */
+.vt-avg{text-align:center;margin:6px 0 4px;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:58px;line-height:1;color:var(--accent);text-shadow:0 0 18px rgba(217,166,90,.25)}
+.vt-avg small{font-family:Inter,sans-serif;font-size:18px;font-weight:400;color:var(--muted);margin-left:4px}
+.vt-avg.none{font-size:22px;color:var(--muted);font-family:Inter,sans-serif;font-weight:400;padding:14px 0}
+.vt-row{margin-top:14px}
+.vt-lbl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);margin-bottom:7px}
+.vt-lbl svg{flex:0 0 auto;color:var(--accent)}
+.vt-lbl b{margin-left:auto;color:var(--accent);font-size:15px;min-width:22px;text-align:right}
+.vt-nums{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+.vt-nums button{appearance:none;border:1px solid #3a2f24;background:#171210;color:var(--ink);border-radius:8px;height:34px;font:600 13px Inter,sans-serif;padding:0;cursor:pointer}
+.vt-nums button.on{background:var(--accent);border-color:var(--accent);color:#2a1d0f;box-shadow:0 0 12px rgba(217,166,90,.45)}
+.vbox-vote{display:flex;align-items:center;gap:16px}
+.vbox-vote .big{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:44px;line-height:1;color:var(--accent);flex:0 0 auto}
+.vbox-vote .big small{font-family:Inter,sans-serif;font-size:13px;font-weight:400;color:var(--muted)}
+.vbars{flex:1 1 auto;display:grid;gap:5px;min-width:0}
+.vbar{display:grid;grid-template-columns:96px 1fr 22px;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+.vbar i{display:block;height:5px;border-radius:3px;background:#3a2f24;overflow:hidden}
+.vbar i u{display:block;height:100%;background:var(--accent);border-radius:3px}
+.vbar em{font-style:normal;color:var(--ink);text-align:right}
+.vote-empty{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted)}
+.cvote{position:absolute;right:4px;bottom:4px;z-index:2;background:rgba(20,14,9,.85);border:1px solid var(--accent);color:var(--accent);font:700 11px Inter,sans-serif;border-radius:6px;padding:2px 5px}
 /* Pagina principale: tab più in basso e più distanziati, con filetto dorato sotto il titolo */
 @media (min-height:701px){
 html.homeview .home{padding-top:48px;gap:22px}
@@ -571,7 +592,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.8";
+const APP_VERSION = "3.9";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -696,10 +717,69 @@ function fitSpines(root){
     t.dataset.fit = "1";
   }
 }
+/* ---------- Valutazione ---------- */
+const VOTE_CATS = [
+  ["regia","Regia",'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="13" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>'],
+  ["attori","Interpretazione attori",'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5zM15.5 20c0-2.3-.8-4.2-2.2-5.5 3.9-.6 8.7 1.2 8.7 5.5z"/></svg>'],
+  ["sceneggiatura","Sceneggiatura",'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h8l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm7 1.5V8h4.5zM8 12v1.6h8V12zm0 3.6v1.6h8v-1.6z"/></svg>'],
+  ["musica","Colonna sonora",'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4l11-2v13.5a3 3 0 1 1-2-2.8V6.3l-7 1.3v10a3 3 0 1 1-2-2.8z"/></svg>'],
+  ["fotografia","Fotografia",'<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 4h7l1.5 2.5H20a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.5a2 2 0 0 1 2-2h3zM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8z"/></svg>']
+];
+function voteAvg(v){
+  if (!v) return null;
+  const n = VOTE_CATS.map(c => v[c[0]]).filter(x => typeof x === "number");
+  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null;
+}
+const fmtVote = x => (Math.round(x * 10) / 10).toFixed(1).replace(".", ",").replace(",0", "");
+function voteBoxHTML(d){
+  const avg = voteAvg(d.vote);
+  if (avg === null) return `<div class="box vote-empty"><span>Non l'hai ancora valutato.</span><button type="button" class="btn small" id="dVote">Valuta</button></div>`;
+  return `<div class="box"><div class="vbox-vote"><div class="big">${fmtVote(avg)}<small>/10</small></div><div class="vbars">${VOTE_CATS.map(([k, l]) => { const x = d.vote[k]; return `<div class="vbar"><span>${esc(l === "Interpretazione attori" ? "Attori" : l)}</span><i><u style="width:${typeof x === "number" ? x * 10 : 0}%"></u></i><em>${typeof x === "number" ? x : "–"}</em></div>`; }).join("")}</div></div>
+    <div style="margin-top:12px;text-align:right"><button type="button" class="btn ghost small" id="dVote">Modifica il voto</button></div></div>`;
+}
+// Scheda di valutazione: 5 voti da 0 a 10, media calcolata dal vivo; al Salva chiama onDone
+function openVote(id, onDone){
+  const d = state.films.find(x => x.id === id); if (!d) return;
+  const v = { ...(d.vote || {}) };
+  const draw = () => {
+    const avg = voteAvg(v);
+    $("vtAvg").className = "vt-avg" + (avg === null ? " none" : "");
+    $("vtAvg").innerHTML = avg === null ? "Tocca un numero per votare" : `${fmtVote(avg)}<small>/10</small>`;
+    VOTE_CATS.forEach(([k]) => {
+      $("vt-" + k).textContent = typeof v[k] === "number" ? v[k] : "";
+      $("menu").querySelectorAll(`[data-vk="${k}"]`).forEach(b => b.classList.toggle("on", +b.dataset.vn === v[k]));
+    });
+    $("vtOk").disabled = avg === null; $("vtOk").style.opacity = avg === null ? .45 : 1;
+  };
+  $("menu").innerHTML = `<h3>Il tuo voto</h3><p style="margin:2px 0 0">«${esc(d.title)}»</p>
+    <div class="vt-avg" id="vtAvg"></div>
+    ${VOTE_CATS.map(([k, l, ic]) => `<div class="vt-row"><div class="vt-lbl">${ic}<span>${esc(l)}</span><b id="vt-${k}"></b></div><div class="vt-nums">${Array.from({ length: 11 }, (_, n) => `<button type="button" data-vk="${k}" data-vn="${n}">${n}</button>`).join("")}</div></div>`).join("")}
+    <div class="actions" style="margin-top:22px"><button class="btn ghost" id="vtNo">Annulla</button><button class="btn" id="vtOk">Salva il voto</button></div>`;
+  $("menuOv").hidden = false; $("menu").scrollTop = 0;
+  $("menu").querySelectorAll("[data-vk]").forEach(b => b.onclick = () => { const k = b.dataset.vk, n = +b.dataset.vn; v[k] = v[k] === n ? undefined : n; if (v[k] === undefined) delete v[k]; draw(); });
+  $("vtNo").onclick = () => { $("menuOv").hidden = true; };
+  $("vtOk").onclick = () => {
+    if (voteAvg(v) === null) return;
+    const i = state.films.findIndex(x => x.id === id);
+    state.films[i] = { ...state.films[i], vote: v, updatedAt: new Date().toISOString() };
+    try { persist(); } catch(e){}
+    $("menuOv").hidden = true; onDone && onDone();
+  };
+  draw();
+}
+// Dopo "Visto!": Valuta adesso o Più tardi
+function askVoteNow(id, onLater){
+  const d = state.films.find(x => x.id === id);
+  $("menu").innerHTML = `<h3>Vuoi valutarlo?</h3><p>Dai un voto a regia, attori, sceneggiatura, colonna sonora e fotografia di «${esc(d.title)}». Puoi farlo anche più tardi dalla sua scheda in Film visti.</p>
+    <div class="actions"><button class="btn ghost" id="avLater">Più tardi</button><button class="btn" id="avGo">Valuta</button></div>`;
+  $("menuOv").hidden = false;
+  $("avLater").onclick = () => { $("menuOv").hidden = true; onLater(); };
+  $("avGo").onclick = () => openVote(id, () => { onLater(); openDetail(id); });
+}
 function coverItemHTML(d){
   const col = filmColor(d);
   const img = d.coverUrl && !d.coverLocal ? `<img src="${esc(d.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">` : "";
-  return `<button class="citem" data-id="${esc(d.id)}"><div class="cimg" data-local="${d.coverLocal ? 1 : ""}" style="--c:${col};--t:${lum(col) > .6 ? "#2a2018" : "#f4ead6"}"><div class="ph">${esc(d.title)}</div>${img}</div><b>${esc(d.title)}</b></button>`;
+  return `<button class="citem" data-id="${esc(d.id)}"><div class="cimg" data-local="${d.coverLocal ? 1 : ""}" style="--c:${col};--t:${lum(col) > .6 ? "#2a2018" : "#f4ead6"}"><div class="ph">${esc(d.title)}</div>${img}${d.list === "seen" && voteAvg(d.vote) !== null ? `<span class="cvote">${fmtVote(voteAvg(d.vote))}</span>` : ""}</div><b>${esc(d.title)}</b></button>`;
 }
 function hydrateCovers(root){
   root.querySelectorAll('.cimg[data-local="1"]').forEach(async el => {
@@ -1491,6 +1571,7 @@ async function openDetail(id){
     ${d.list === "seen" ? `<button class="btn ghost small" id="dSeenDate" style="margin-top:12px">Cambia la data di visione</button>` : ""}
     ${d.list === "watch" ? `<button class="btn bigact" id="dSeen">Visto!</button><button class="btn ghost bigact" style="margin-top:8px" id="dGot">Comprato: mettilo nei miei Blu-ray</button>` : ""}
     ${d.trailer || d.imdb ? `<div class="links">${d.trailer ? `<a class="btn ghost small" href="https://www.youtube.com/watch?v=${encodeURIComponent(d.trailer)}" target="_blank" rel="noopener">▶ Trailer</a>` : ""}${d.imdb ? `<a class="btn ghost small" href="https://www.imdb.com/title/${encodeURIComponent(d.imdb)}/" target="_blank" rel="noopener">IMDb</a>` : ""}</div>` : ""}
+    ${d.list === "seen" ? `<div class="dsec"><h4>Il mio voto</h4>${voteBoxHTML(d)}</div>` : ""}
     ${d.list === "watch" ? `<div class="dsec"><h4>Dove vederlo</h4><div class="box provbox" id="dProv"></div></div>` : ""}
     ${d.summary ? `<div class="dsec"><h4>Trama</h4><div class="box">${esc(d.summary)}</div></div>` : ""}
     ${(d.genres || []).length ? `<div class="dsec"><h4>Genere</h4><div class="box">${d.genres.map(esc).join(", ")}</div></div>` : ""}
@@ -1520,8 +1601,10 @@ async function openDetail(id){
     const now = new Date(), i = state.films.findIndex(x => x.id === id);
     state.films[i] = { ...d, list: "seen", seenAt: iso, seenOrder: now.toISOString(), updatedAt: now.toISOString() };
     state.newId = id; try { persist(); } catch(e){}
-    $("detOv").hidden = true; showView("visti");
+    $("detOv").hidden = true;
+    askVoteNow(id, () => showView("visti"));
   });
+  if ($("dVote")) $("dVote").onclick = () => openVote(id, () => { render(); openDetail(id); });
   if ($("dSeenDate")) $("dSeenDate").onclick = () => askSeenDate(d, d.seenAt || dayKey(), "Data di visione", "Salva", iso => {
     const i = state.films.findIndex(x => x.id === id);
     state.films[i] = { ...state.films[i], seenAt: iso, updatedAt: new Date().toISOString() };
@@ -2028,6 +2111,7 @@ function parseBackup(text){
     notes: str(d.notes), kind: d.kind === "tv" ? "tv" : "movie",
     ...(parseInt(d.tmdbId, 10) > 0 ? { tmdbId: parseInt(d.tmdbId, 10) } : {}),
     ...(d.providers && typeof d.providers === "object" && typeof d.providers.at === "string" ? { providers: d.providers } : {}),
+    ...(d.vote && typeof d.vote === "object" ? (() => { const v = {}; VOTE_CATS.forEach(([k]) => { const x = d.vote[k]; if (Number.isInteger(x) && x >= 0 && x <= 10) v[k] = x; }); return Object.keys(v).length ? { vote: v } : {}; })() : {}),
     color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null,
     coverUrl: typeof d.coverUrl === "string" && /^https:\/\//.test(d.coverUrl) ? d.coverUrl : null, coverLocal: false,
     coverData: typeof d.coverData === "string" && /^data:image\//.test(d.coverData) ? d.coverData : null,
