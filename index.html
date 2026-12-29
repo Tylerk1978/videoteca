@@ -378,6 +378,8 @@ html:not(.homeview) #homeLink{font-size:30px;white-space:nowrap}
 #homeLink .tcount{font-family:Inter,sans-serif;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px;vertical-align:middle}
 #homeLink .tsub{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
 #listToggle[hidden]{display:none}
+.provsel{width:100%;margin-top:12px}
+#listsMain > .provsel + .cgrid,#listsMain > .provsel + .sechead + .cgrid{margin-top:16px}
 #listsMain > .cgrid:first-child,#collMain > .cgrid:first-child{margin-top:16px}
 /* Valutazione dei film visti */
 .vt-avg{text-align:center;margin:6px 0 4px;font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:58px;line-height:1;color:var(--accent);text-shadow:0 0 18px rgba(217,166,90,.25)}
@@ -598,7 +600,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.10";
+const APP_VERSION = "3.11";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -808,7 +810,7 @@ function showView(v, push = true){
   $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
   $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere"].includes(v); $("statsBtn").hidden = v !== "collezione";
-  $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none"; $("listToggle").hidden = v === "visti";
+  $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none"; $("listToggle").hidden = v === "visti" || v === "davedere";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
 }
@@ -914,15 +916,11 @@ function renderWatch(){
   if (state.prov && !pm.has(state.prov)) state.prov = "";
   const onProv = d => !state.prov || [...(d.providers?.flat || []), ...(d.providers?.free || [])].some(p => p.name === state.prov);
   const list = all.filter(d => matchQ(d, q) && onProv(d)).sort(filmSort);
-  const pbar = plats.length ? `<div class="pfilter"><button data-prov="" class="${state.prov ? "" : "on"}">Tutti</button>${plats.map(({ p, n }) => `<button data-prov="${esc(p.name)}" class="${state.prov === p.name ? "on" : ""}">${p.logo ? `<img src="https://image.tmdb.org/t/p/w92${esc(p.logo)}" alt="">` : ""}${esc(p.name)} <small>${n}</small></button>`).join("")}</div>` : "";
+  const pbar = plats.length ? `<select class="field provsel" id="provSel"><option value="">Tutte le piattaforme</option>${plats.map(({ p, n }) => `<option value="${esc(p.name)}"${state.prov === p.name ? " selected" : ""}>${esc(p.name)} (${n})</option>`).join("")}</select>` : "";
   const head = q ? `<div class="sechead"><span>${list.length} di ${all.length}</span></div>` : "";
   if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Cosa vuoi vedere?</h2><p>Scrivi il titolo di un film che vuoi vedere: lo cerco online e prendo locandina, regia, cast e trama. Se trovo più film con quel titolo ti chiedo quale intendi.</p><div class="actions"><button class="btn" data-watchadd="1">Aggiungi un film</button></div></div>`; return; }
-  if (!list.length){ $("listsMain").innerHTML = head + pbar + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
-  if (state.mode === "cover"){
-    $("listsMain").innerHTML = head + pbar + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null; return;
-  }
-  $("listsMain").innerHTML = head + pbar + `<div class="case"><div class="shelf">${list.map(d => `<div class="slot">${spineHTML(d, d.id === state.newId ? "new" : "")}</div>`).join("")}</div></div>`;
-  requestAnimationFrame(() => fitSpines($("listsMain"))); state.newId = null;
+  if (!list.length){ $("listsMain").innerHTML = pbar + head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
+  $("listsMain").innerHTML = pbar + head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null;
 }
 function renderLists(){
   document.querySelectorAll("#listToggle button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
@@ -949,6 +947,7 @@ $("genreSel").addEventListener("change", e => { state.genre = e.target.value; re
 $("yearSel").addEventListener("change", e => { state.year = e.target.value; renderColl(); });
 $("letters").addEventListener("click", e => { const b = e.target.closest("button[data-l]"); if (!b || b.disabled) return; const el = $("L-" + b.dataset.l); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 80, behavior: "smooth" }); });
 $("viewToggle").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; state.mode = b.dataset.m; setMeta("viewMode", state.mode); renderColl(); });
+$("listsMain").addEventListener("change", e => { if (e.target.id === "provSel"){ state.prov = e.target.value; renderWatch(); } });
 $("listToggle").addEventListener("click", e => { const b = e.target.closest("button[data-m]"); if (!b) return; state.mode = b.dataset.m; setMeta("viewMode", state.mode); renderLists(); });
 $("collMain").addEventListener("click", e => {
   if (e.target.id === "wAdd") return openForm(null, null);
