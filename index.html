@@ -600,7 +600,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.11";
+const APP_VERSION = "3.12";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -826,7 +826,7 @@ $("backBtn").onclick = () => {
   showView("home");
 };
 $("homeLink").onclick = () => { state.personReturn = null; showView("home"); };
-$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openForm(null, null);
+$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openWatchAdd("coll");
 
 // Titolo in alto: cambia a seconda della pagina, con il numero di film accanto
 function setTitle(){
@@ -1729,8 +1729,9 @@ async function watchSearch(q){
   if (tmdbKey()){ try { const r = await tmdbSearchMovies(q); if (r.length) return r; } catch(e){} }
   return (await searchFilms(q)).filter(r => !r.tv).map(r => ({ title: r.title, year: r.year, directors: r.director ? [r.director] : [], runtime: r.runtime, genres: r.genre ? [r.genre] : [], summary: r.summary, art: r.art, thumb: r.thumb }));
 }
-function openWatchAdd(){
-  $("menu").innerHTML = `<h3>Film da vedere</h3>
+function openWatchAdd(mode){
+  const coll = mode === "coll", add = coll ? addCollPick : addWatch;
+  $("menu").innerHTML = `<h3>${coll ? "Nuovo Blu-ray" : "Film da vedere"}</h3>
     <p style="margin:0 0 10px">Scrivi il titolo: cerco il film online${tmdbKey() ? " (TMDB)" : ""} e, se ce n'è più di uno, ti chiedo quale intendi.</p>
     <div style="display:flex;gap:8px"><input class="field" id="waQ" placeholder="Titolo del film" autocomplete="off" style="flex:1"><button class="btn" id="waGo">Cerca</button></div>
     <div class="hint" id="waMsg"></div>
@@ -1743,18 +1744,40 @@ function openWatchAdd(){
   $("waGo").onclick = async () => {
     const q = $("waQ").value.trim(); if (!q){ $("waMsg").textContent = "Scrivi il titolo."; return; }
     $("waRes").innerHTML = "";
-    if (!navigator.onLine){ $("waMsg").innerHTML = `Senza internet non posso cercare. <button class="linkbtn" id="waPlain">Aggiungi solo il titolo</button>`; $("waPlain").onclick = () => addWatch({ title: q }); return; }
+    if (!navigator.onLine){ $("waMsg").innerHTML = `Senza internet non posso cercare. <button class="linkbtn" id="waPlain">Aggiungi solo il titolo</button>`; $("waPlain").onclick = () => add({ title: q }); return; }
     $("waMsg").textContent = "Cerco…"; $("waGo").disabled = true;
     let res = []; try { res = await watchSearch(q); } catch(e){}
     $("waGo").disabled = false;
-    if (!res.length){ $("waMsg").innerHTML = `Non ho trovato «${esc(q)}». <button class="linkbtn" id="waPlain">Aggiungilo solo con il titolo</button>`; $("waPlain").onclick = () => addWatch({ title: q }); return; }
-    if (res.length === 1){ $("waMsg").textContent = ""; return addWatch(res[0]); }
+    if (!res.length){ $("waMsg").innerHTML = `Non ho trovato «${esc(q)}». <button class="linkbtn" id="waPlain">Aggiungilo solo con il titolo</button>`; $("waPlain").onclick = () => add({ title: q }); return; }
+    if (res.length === 1){ $("waMsg").textContent = ""; return add(res[0]); }
     $("waMsg").textContent = `Ho trovato ${res.length} film: quale intendi?`;
     $("waRes").innerHTML = `<div class="walist">${res.map((r, i) => `<button type="button" class="waitem" data-i="${i}"><span class="wth">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="wtx"><b>${esc(r.title)}</b><span>${[r.year, r.originalTitle, (r.directors || []).map(surnameFirst).join(", ")].filter(Boolean).map(esc).join(" · ")}</span>${r.summary ? `<small>${esc(r.summary.slice(0, 130))}${r.summary.length > 130 ? "…" : ""}</small>` : ""}</span></button>`).join("")}</div>
       <button class="linkbtn" id="waPlain" style="margin-top:10px">Nessuno di questi: aggiungi solo il titolo «${esc(q)}»</button>`;
-    $("waRes").querySelectorAll(".waitem").forEach(b => b.onclick = () => { b.style.opacity = ".5"; addWatch(res[+b.dataset.i]); });
-    $("waPlain").onclick = () => addWatch({ title: q });
+    $("waRes").querySelectorAll(".waitem").forEach(b => b.onclick = () => { b.style.opacity = ".5"; add(res[+b.dataset.i]); });
+    $("waPlain").onclick = () => add({ title: q });
   };
+}
+// Blu-ray scelto dalla ricerca: prendo i dettagli e apro il modulo già compilato
+async function addCollPick(r){
+  $("waMsg").textContent = "Prendo i dati del film…";
+  let extra = {};
+  if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} }
+  $("menuOv").hidden = true;
+  openForm(null, null);
+  fillFormFrom(r, extra);
+  $("fHint").textContent = r.art || r.directors?.length || extra.directors?.length ? "Controlla i dati, scegli formato ed edizione e premi «Metti nei miei Blu-ray»." : "";
+}
+function fillFormFrom(r, extra = {}){
+  const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
+  const dl = (extra.directors && extra.directors.length ? extra.directors : r.directors) || [];
+  set("fTitle", r.title); set("fOrig", r.originalTitle !== r.title ? r.originalTitle : "");
+  set("fYear", r.releaseDate ? fmtDate(r.releaseDate) : r.year); set("fDir", dl.join(", "));
+  set("fRuntime", extra.runtime || r.runtime); set("fSummary", extra.summary || r.summary);
+  set("fCast", extra.cast); set("fLang", extra.languages); set("fTrailer", extra.trailer); set("fImdb", extra.imdb);
+  const gl = (extra.genres && extra.genres.length ? extra.genres : r.genres) || [];
+  if (gl.length && !state.fgenres.length){ state.fgenres = gl.map(g => allGenres().find(x => x.toLowerCase() === String(g).toLowerCase()) || g); drawGenres(); }
+  if (r.art){ state.pending = { type: "url", url: r.art }; }
+  drawFormCover();
 }
 async function addWatch(r){
   const dup = findDupes(r.title, r.year, null);
@@ -1923,23 +1946,21 @@ $("fSearch").onclick = async () => {
   if (!term){ $("fHint").textContent = "Scrivi prima il titolo."; return; }
   if (!navigator.onLine){ $("fHint").textContent = "Serve la connessione a internet. Puoi usare una foto."; return; }
   $("fHint").textContent = "Cerco…";
-  let res = await searchFilms(term);
-  if (!res.length && $("fOrig").value.trim() && $("fOrig").value.trim() !== term) res = await searchFilms($("fOrig").value.trim());
+  let res = []; try { res = await watchSearch(term); } catch(e){}
+  if (!res.length && $("fOrig").value.trim() && $("fOrig").value.trim() !== term){ try { res = await watchSearch($("fOrig").value.trim()); } catch(e){} }
   if (!res.length){ $("fHint").textContent = "Non ho trovato niente. Puoi fotografare la custodia con «Carica foto»."; return; }
-  $("fHint").textContent = "Tocca la locandina giusta: prendo anche anno, regia, genere, durata e trama se mancano.";
+  $("fHint").textContent = res.length === 1 ? "Tocca il film per prendere locandina e dati mancanti." : `Ho trovato ${res.length} film: tocca quello giusto, prendo locandina e dati mancanti.`;
   state.results = res;
-  $("fPicks").innerHTML = res.map((r, i) => `<button type="button" data-i="${i}"><img src="${esc(r.thumb)}" alt="" loading="lazy"><small>${esc(r.title)}${r.year ? " · " + r.year : ""}</small></button>`).join("");
+  $("fPicks").innerHTML = `<div class="walist">${res.map((r, i) => `<button type="button" class="waitem" data-i="${i}"><span class="wth">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="wtx"><b>${esc(r.title)}</b><span>${[r.year, r.originalTitle !== r.title ? r.originalTitle : "", (r.directors || []).map(surnameFirst).join(", ")].filter(Boolean).map(esc).join(" · ")}</span></span></button>`).join("")}</div>`;
 };
-$("fPicks").onclick = e => {
+$("fTitle").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("fSearch").click(); } });
+$("fPicks").onclick = async e => {
   const b = e.target.closest("button[data-i]"); if (!b) return;
   const r = state.results[Number(b.dataset.i)];
-  state.pending = { type: "url", url: r.art };
-  $("fPicks").innerHTML = "";
-  const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
-  set("fTitle", r.title); set("fYear", r.year); set("fDir", r.director); set("fRuntime", r.runtime); set("fSummary", r.summary);
-  if (r.genre && !state.fgenres.length){ state.fgenres = [allGenres().find(x => x.toLowerCase() === r.genre.toLowerCase()) || r.genre]; drawGenres(); }
+  $("fPicks").innerHTML = ""; $("fHint").textContent = "Prendo i dati…";
+  let extra = {}; if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} }
+  fillFormFrom(r, extra);
   $("fHint").textContent = "Fatto: controlla i dati e premi Salva.";
-  drawFormCover();
 };
 $("fPhoto").onclick = () => { $("photoFile").value = ""; $("photoFile").click(); };
 $("photoFile").addEventListener("change", async e => {
