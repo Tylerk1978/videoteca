@@ -378,6 +378,16 @@ html:not(.homeview) #homeLink{font-size:30px;white-space:nowrap}
 #homeLink .tcount{font-family:Inter,sans-serif;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px;vertical-align:middle}
 #homeLink .tsub{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
 #listToggle[hidden]{display:none}
+/* Lettore codice a barre */
+.scanbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:10px}
+.scanov{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
+.scanov[hidden]{display:none}
+.scanov video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.scanframe{position:absolute;left:8%;right:8%;top:30%;height:22%;border:2px solid var(--accent);border-radius:14px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45)}
+.scanframe i{position:absolute;left:6%;right:6%;top:50%;height:2px;background:#ff5a4a;box-shadow:0 0 10px #ff5a4a;animation:scanl 1.6s ease-in-out infinite alternate}
+@keyframes scanl{from{transform:translateY(-38px)}to{transform:translateY(38px)}}
+.scanbar{position:absolute;left:0;right:0;bottom:0;padding:18px 20px calc(22px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85) 30%);text-align:center}
+.scanbar p{margin:0;color:#f1e4c8;font-size:15px}
 .provsel{width:100%;margin-top:12px}
 #listsMain > .provsel + .cgrid,#listsMain > .provsel + .sechead + .cgrid{margin-top:16px}
 #listsMain > .cgrid:first-child,#collMain > .cgrid:first-child{margin-top:16px}
@@ -573,6 +583,14 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 </div>
 
 <div class="overlay" id="detOv" hidden><div class="sheet" id="det"></div></div>
+<div class="scanov" id="scanOv" hidden>
+  <video id="scanVid" playsinline muted autoplay></video>
+  <div class="scanframe"><i></i></div>
+  <div class="scanbar">
+    <p id="scanMsg">Inquadra il codice a barre sul retro della custodia</p>
+    <div class="actions" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="scanType">Scrivi il codice</button><button class="btn" id="scanClose">Chiudi</button></div>
+  </div>
+</div>
 <div class="overlay" id="menuOv" hidden><div class="sheet menu" id="menu"></div></div>
 <div class="overlay" id="genOv" hidden style="z-index:30">
   <div class="sheet" style="max-width:440px">
@@ -600,7 +618,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.12";
+const APP_VERSION = "3.13";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -833,7 +851,7 @@ function setTitle(){
   const v = state.view, n = x => `<small class="tcount">${x}</small>`;
   $("homeLink").innerHTML = v === "collezione" ? `I miei Blu-ray ${n(collection().length)}`
     : v === "davedere" ? `Film da vedere ${n(listOf("watch").length)}`
-    : v === "visti" ? `Film visti <small class="tsub">dal 25/12/2026</small>`
+    : v === "visti" ? "Film visti"
     : "Videoteca";
 }
 function render(){
@@ -1729,16 +1747,19 @@ async function watchSearch(q){
   if (tmdbKey()){ try { const r = await tmdbSearchMovies(q); if (r.length) return r; } catch(e){} }
   return (await searchFilms(q)).filter(r => !r.tv).map(r => ({ title: r.title, year: r.year, directors: r.director ? [r.director] : [], runtime: r.runtime, genres: r.genre ? [r.genre] : [], summary: r.summary, art: r.art, thumb: r.thumb }));
 }
-function openWatchAdd(mode){
+function openWatchAdd(mode, pre){
   const coll = mode === "coll", add = coll ? addCollPick : addWatch;
+  state.scanCode = pre?.barcode || null;
   $("menu").innerHTML = `<h3>${coll ? "Nuovo Blu-ray" : "Film da vedere"}</h3>
     <p style="margin:0 0 10px">Scrivi il titolo: cerco il film online${tmdbKey() ? " (TMDB)" : ""} e, se ce n'è più di uno, ti chiedo quale intendi.</p>
     <div style="display:flex;gap:8px"><input class="field" id="waQ" placeholder="Titolo del film" autocomplete="off" style="flex:1"><button class="btn" id="waGo">Cerca</button></div>
+    ${coll ? `<button type="button" class="btn ghost scanbtn" id="waScan"><svg width="20" height="16" viewBox="0 0 20 16" fill="currentColor"><rect x="0" y="0" width="2" height="16"/><rect x="3.5" y="0" width="1" height="16"/><rect x="6" y="0" width="2.5" height="16"/><rect x="10" y="0" width="1" height="16"/><rect x="12.5" y="0" width="2" height="16"/><rect x="16" y="0" width="1" height="16"/><rect x="18" y="0" width="2" height="16"/></svg>Leggi il codice a barre</button>` : ""}
     <div class="hint" id="waMsg"></div>
     <div id="waRes"></div>
     <div class="actions"><button class="btn ghost" id="waNo">Chiudi</button></div>`;
   $("menuOv").hidden = false; $("menu").scrollTop = 0;
-  setTimeout(() => $("waQ").focus(), 60);
+  if (coll) $("waScan").onclick = () => { $("menuOv").hidden = true; openScanner(); };
+  if (!pre) setTimeout(() => $("waQ").focus(), 60);
   $("waNo").onclick = () => { $("menuOv").hidden = true; };
   $("waQ").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("waGo").click(); } });
   $("waGo").onclick = async () => {
@@ -1756,6 +1777,99 @@ function openWatchAdd(mode){
     $("waRes").querySelectorAll(".waitem").forEach(b => b.onclick = () => { b.style.opacity = ".5"; add(res[+b.dataset.i]); });
     $("waPlain").onclick = () => add({ title: q });
   };
+  if (pre){
+    if (pre.q){ $("waQ").value = pre.q; $("waGo").click(); }
+    if (pre.note) setTimeout(() => { const n = document.createElement("p"); n.className = "hint"; n.style.margin = "0 0 8px"; n.innerHTML = pre.note; $("waQ").parentNode.before(n); }, 0);
+  }
+}
+/* ---------- Codice a barre ---------- */
+const eanOk = c => {
+  if (!/^(\d{8}|\d{12}|\d{13})$/.test(c)) return false;
+  const d = c.padStart(13, "0").split("").map(Number), chk = d.pop();
+  const sum = d.reduce((a, x, i) => a + x * (i % 2 ? 3 : 1), 0);
+  return (10 - sum % 10) % 10 === chk;
+};
+let scanStream = null, scanTimer = null, scanDet = null;
+async function getDetector(){
+  if (scanDet) return scanDet;
+  const fmts = ["ean_13", "ean_8", "upc_a", "upc_e"];
+  if ("BarcodeDetector" in window){
+    try { const ok = await window.BarcodeDetector.getSupportedFormats(); if (ok.includes("ean_13")) return scanDet = new window.BarcodeDetector({ formats: fmts }); } catch(e){}
+  }
+  // iPhone: Safari non ha il lettore integrato, uso la libreria ZXing (si scarica la prima volta)
+  const urls = ["https://cdn.jsdelivr.net/npm/barcode-detector@2/pure/+esm", "https://cdn.jsdelivr.net/npm/barcode-detector@2/dist/es/pure.min.js"];
+  for (const u of urls){
+    try { const m = await import(u); const BD = m.BarcodeDetector || m.default?.BarcodeDetector || m.default; if (BD) return scanDet = new BD({ formats: fmts }); } catch(e){}
+  }
+  throw new Error("lettore non disponibile");
+}
+function stopScanner(){
+  clearTimeout(scanTimer); scanTimer = null;
+  if (scanStream){ scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  $("scanVid").srcObject = null; $("scanOv").hidden = true;
+}
+async function openScanner(){
+  const msg = t => { $("scanMsg").textContent = t; };
+  $("scanOv").hidden = false; msg("Accendo la fotocamera…");
+  $("scanClose").onclick = () => { stopScanner(); openWatchAdd("coll"); };
+  $("scanType").onclick = async () => {
+    stopScanner();
+    $("menu").innerHTML = `<h3>Codice a barre</h3><p>Scrivi le cifre sotto il codice a barre (di solito sono 13).</p>
+      <input class="field" id="bcIn" inputmode="numeric" autocomplete="off" placeholder="Es. 8031179985623">
+      <div class="hint" id="bcMsg"></div>
+      <div class="actions"><button class="btn ghost" id="bcNo">Annulla</button><button class="btn" id="bcGo">Cerca</button></div>`;
+    $("menuOv").hidden = false; setTimeout(() => $("bcIn").focus(), 60);
+    $("bcNo").onclick = () => openWatchAdd("coll");
+    $("bcIn").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); $("bcGo").click(); } });
+    $("bcGo").onclick = () => { const c = $("bcIn").value.replace(/\D/g, ""); if (!eanOk(c)){ $("bcMsg").textContent = "Il codice non è valido: controlla le cifre."; return; } lookupBarcode(c); };
+  };
+  if (!navigator.onLine){ msg("Serve internet per riconoscere il film."); return; }
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch(e){ msg("Non riesco ad aprire la fotocamera: controlla di aver dato il permesso. Puoi scrivere il codice a mano."); return; }
+  const v = $("scanVid"); v.srcObject = scanStream; try { await v.play(); } catch(e){}
+  msg("Preparo il lettore…");
+  let det; try { det = await getDetector(); } catch(e){ msg("Non riesco a caricare il lettore di codici. Puoi scrivere il codice a mano."); return; }
+  if (!scanStream) return;
+  msg("Inquadra il codice a barre sul retro della custodia");
+  let last = "", hits = 0;
+  const tick = async () => {
+    if (!scanStream) return;
+    try {
+      if (v.readyState >= 2){
+        const r = await det.detect(v);
+        const c = r.map(x => String(x.rawValue || "").replace(/\D/g, "")).find(eanOk);
+        if (c){ hits = c === last ? hits + 1 : 1; last = c; if (hits >= 2){ try { navigator.vibrate?.(60); } catch(_){} stopScanner(); return lookupBarcode(c); } }
+      }
+    } catch(e){}
+    scanTimer = setTimeout(tick, 180);
+  };
+  tick();
+}
+async function fetchJSON(url, ms = 7000){
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), ms);
+  try { const r = await fetch(url, { signal: ctrl.signal }); if (!r.ok) return null; return await r.json(); } catch(e){ return null; } finally { clearTimeout(t); }
+}
+// Dal nome del prodotto tolgo "Blu-ray", "4K", "Edizione speciale" ecc. per cercare il film
+function cleanProductTitle(t){
+  const KW = /(blu[\s-]?ray|bluray|\bbd\b|\bdvd\b|\b4k\b|\buhd\b|ultra\s?hd|steel\s?book|\b3d\b|combo|import|edizion|edition|collector|special|speciale|limited|limitata|disc|dischi|region|digibook|slipcase|cofanetto|box\s?set|\bita\b|italian|versione|restaurat|anniversar)/i;
+  let x = String(t || "").replace(/[\[(][^\])]*[\])]/g, m => KW.test(m) ? " " : m);
+  x = x.split(/\s+[-–|\/]\s+/).filter((p, i) => i === 0 || !KW.test(p)).join(" ");
+  x = x.replace(/\b(blu[\s-]?ray|bluray|bd|dvd|4k|uhd|ultra\s?hd|steelbook|3d|\+\s*dvd)\b/gi, " ");
+  return x.replace(/\s{2,}/g, " ").replace(/^[\s\-–:,.]+|[\s\-–:,.]+$/g, "").trim();
+}
+async function lookupBarcode(code){
+  const have = state.films.find(f => f.barcode === code);
+  if (have){ await askConfirm("Ce l'hai già", `Il codice ${code} è di «${have.title}», che è già ${whereLbl(have)}.`, "OK"); return openDetail(have.id); }
+  $("menu").innerHTML = `<h3>Nuovo Blu-ray</h3><p>Cerco il codice <b>${esc(code)}</b>…</p>`; $("menuOv").hidden = false;
+  let name = null;
+  const u = await fetchJSON("https://api.upcitemdb.com/prod/trial/lookup?upc=" + code);
+  if (u?.items?.length) name = u.items[0].title;
+  if (!name){ const o = await fetchJSON(`https://world.openproductsfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_it`); if (o?.product) name = o.product.product_name_it || o.product.product_name; }
+  if (!name){ const o = await fetchJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_it`); if (o?.product) name = o.product.product_name_it || o.product.product_name; }
+  const q = name ? cleanProductTitle(name) : "";
+  if (q) openWatchAdd("coll", { q, barcode: code, note: `Codice ${esc(code)}: «${esc(name)}»` });
+  else openWatchAdd("coll", { barcode: code, note: `Non ho trovato il codice <b>${esc(code)}</b> nei database online. Scrivi il titolo: lo cerco e collego il codice al film, così la prossima volta lo riconosco.` });
 }
 // Blu-ray scelto dalla ricerca: prendo i dettagli e apro il modulo già compilato
 async function addCollPick(r){
@@ -1763,7 +1877,9 @@ async function addCollPick(r){
   let extra = {};
   if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} }
   $("menuOv").hidden = true;
+  const code = state.scanCode;
   openForm(null, null);
+  state.formBarcode = code;
   fillFormFrom(r, extra);
   $("fHint").textContent = r.art || r.directors?.length || extra.directors?.length ? "Controlla i dati, scegli formato ed edizione e premi «Metti nei miei Blu-ray»." : "";
 }
@@ -1899,7 +2015,7 @@ function focusFilm(id, fallbackY){
 function openForm(d, list){
   state.formScroll = window.scrollY;
   state.editing = d ? d.id : null; state.formList = d ? (d.list || null) : list;
-  state.pending = null; state.fgenres = [...(d?.genres || [])]; state.color = d?.color || "";
+  state.pending = null; state.formBarcode = null; state.fgenres = [...(d?.genres || [])]; state.color = d?.color || "";
   $("formTitle").textContent = d ? "Modifica film" : list ? "Nuovo film da vedere" : "Nuovo film";
   $("fSave").textContent = d ? "Salva" : list ? "Aggiungi alla lista" : "Metti nei miei Blu-ray";
   $("fDirAc").hidden = true;
@@ -2019,6 +2135,7 @@ $("form").addEventListener("submit", async e => {
     trailer: yt, imdb: im, notes: $("fNotes").value.trim() || null, color: state.color || null,
     createdAt: prev?.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
   if (state.formList) data.list = state.formList; else delete data.list;
+  if (!prev && state.formBarcode) data.barcode = state.formBarcode;
   const p = state.pending;
   try {
     if (p){
@@ -2142,6 +2259,7 @@ function parseBackup(text){
     trailer: typeof d.trailer === "string" && /^[\w-]{6,}$/.test(d.trailer) ? d.trailer : null, imdb: typeof d.imdb === "string" && /^tt\d+$/.test(d.imdb) ? d.imdb : null,
     notes: str(d.notes), kind: d.kind === "tv" ? "tv" : "movie",
     ...(parseInt(d.tmdbId, 10) > 0 ? { tmdbId: parseInt(d.tmdbId, 10) } : {}),
+    ...(/^\d{8,14}$/.test(String(d.barcode || "")) ? { barcode: String(d.barcode) } : {}),
     ...(d.providers && typeof d.providers === "object" && typeof d.providers.at === "string" ? { providers: d.providers } : {}),
     ...(d.vote && typeof d.vote === "object" ? (() => { const v = {}; VOTE_CATS.forEach(([k]) => { const x = d.vote[k]; if (Number.isInteger(x) && x >= 0 && x <= 10) v[k] = x; }); return Object.keys(v).length ? { vote: v } : {}; })() : {}),
     color: typeof d.color === "string" && /^#[0-9a-f]{6}$/i.test(d.color) ? d.color : null,
