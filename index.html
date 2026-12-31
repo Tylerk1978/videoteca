@@ -378,6 +378,16 @@ html:not(.homeview) #homeLink{font-size:30px;white-space:nowrap}
 #homeLink .tcount{font-family:Inter,sans-serif;font-size:15px;font-weight:400;color:var(--muted);margin-left:6px;vertical-align:middle}
 #homeLink .tsub{display:block;font-family:Inter,sans-serif;font-size:13px;font-weight:400;color:var(--muted);margin-top:4px}
 #listToggle[hidden]{display:none}
+/* Avviso "Nuova versione" (solo la prima volta dopo un aggiornamento) */
+.nvov{position:fixed;inset:0;z-index:80;background:rgba(8,5,3,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:24px}
+.nvov[hidden]{display:none}
+.nvbox{width:min(300px,100%);background:linear-gradient(180deg,#2a2018,#1a1410);border:1px solid #6b5132;border-radius:18px;padding:28px 22px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:nvIn .35s ease-out}
+@keyframes nvIn{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
+.nvt{font-family:Inter,sans-serif;font-weight:300;font-size:15px;letter-spacing:6px;text-transform:uppercase;color:#f1e4c8}
+.nvn{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:54px;line-height:1.1;color:var(--accent);margin:8px 0 18px;text-shadow:0 0 18px rgba(217,166,90,.3)}
+.nvbox .btn{width:100%}
+/* Film visti: biglietto con data di visione e voto sotto la locandina */
+.sstrip{position:relative;display:flex;justify-content:space-between;align-items:center;gap:4px;margin-top:5px;background:#efe2c4;border-radius:3px;padding:4px 7px 4px 8px;-webkit-mask:radial-gradient(circle 4px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 4px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;mask:radial-gradient(circle 4px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 4px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat}.sstrip::after{content:'';position:absolute;top:3px;bottom:3px;left:68%;border-left:1px dashed #a8875a}.sstrip span{font:600 9px Inter,sans-serif;color:#4a3520;white-space:nowrap}.sstrip em{font:800 11px Inter,sans-serif;font-style:normal;color:#8a2f1c}.sstrip em{white-space:nowrap}
 /* Lettore codice a barre */
 .scanbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:10px}
 .scanov{position:fixed;inset:0;z-index:60;background:#000;display:flex;flex-direction:column}
@@ -591,6 +601,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
     <div class="actions" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="scanType">Scrivi il codice</button><button class="btn" id="scanClose">Chiudi</button></div>
   </div>
 </div>
+<div class="nvov" id="nvOv" hidden><div class="nvbox"><div class="nvt">Nuova versione</div><div class="nvn" id="nvNum"></div><button class="btn" id="nvOk">OK</button></div></div>
 <div class="overlay" id="menuOv" hidden><div class="sheet menu" id="menu"></div></div>
 <div class="overlay" id="genOv" hidden style="z-index:30">
   <div class="sheet" style="max-width:440px">
@@ -618,7 +629,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.14";
+const APP_VERSION = "3.17";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -805,7 +816,7 @@ function askVoteNow(id, onLater){
 function coverItemHTML(d){
   const col = filmColor(d);
   const img = d.coverUrl && !d.coverLocal ? `<img src="${esc(d.coverUrl)}" alt="" loading="lazy" onerror="this.remove()">` : "";
-  return `<button class="citem" data-id="${esc(d.id)}"><div class="cimg" data-local="${d.coverLocal ? 1 : ""}" style="--c:${col};--t:${lum(col) > .6 ? "#2a2018" : "#f4ead6"}"><div class="ph">${esc(d.title)}</div>${img}${d.list === "seen" && voteAvg(d.vote) !== null ? `<span class="cvote">${fmtVote(voteAvg(d.vote))}</span>` : ""}</div><b>${esc(d.title)}</b></button>`;
+  return `<button class="citem" data-id="${esc(d.id)}"><div class="cimg" data-local="${d.coverLocal ? 1 : ""}" style="--c:${col};--t:${lum(col) > .6 ? "#2a2018" : "#f4ead6"}"><div class="ph">${esc(d.title)}</div>${img}</div>${d.list === "seen" ? `<div class="sstrip"><span>${d.seenAt ? d.seenAt.slice(8,10) + "/" + d.seenAt.slice(5,7) + "/" + d.seenAt.slice(2,4) : ""}</span><em>${voteAvg(d.vote) !== null ? fmtVote(voteAvg(d.vote)) : "–"}</em></div>` : ""}<b>${esc(d.title)}</b></button>`;
 }
 function hydrateCovers(root){
   root.querySelectorAll('.cimg[data-local="1"]').forEach(async el => {
@@ -827,7 +838,7 @@ function showView(v, push = true){
   document.documentElement.classList.toggle("homeview", v === "home");
   $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
-  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere"].includes(v); $("statsBtn").hidden = v !== "collezione";
+  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere","visti"].includes(v); $("statsBtn").hidden = v !== "collezione";
   $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none"; $("listToggle").hidden = v === "visti" || v === "davedere";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
@@ -844,7 +855,7 @@ $("backBtn").onclick = () => {
   showView("home");
 };
 $("homeLink").onclick = () => { state.personReturn = null; showView("home"); };
-$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : openWatchAdd("coll");
+$("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : state.view === "visti" ? openWatchAdd("seen") : openWatchAdd("coll");
 
 // Titolo in alto: cambia a seconda della pagina, con il numero di film accanto
 function setTitle(){
@@ -922,7 +933,7 @@ function renderColl(){
 function renderSeen(){
   const all = seenList(), q = state.lq, list = all.filter(d => matchQ(d, q));
   const head = q ? `<div class="sechead"><span>${list.length} di ${all.length}</span></div>` : "";
-  if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Nessun film visto, per ora</h2><p>Quando guardi uno dei Film da vedere, apri la sua scheda e tocca «Visto!»: finisce qui, in ordine di visione.</p></div>`; return; }
+  if (!all.length){ $("listsMain").innerHTML = head + `<div class="welcome"><h2>Nessun film visto, per ora</h2><p>Quando guardi uno dei Film da vedere, apri la sua scheda e tocca «Visto!»: finisce qui, in ordine di visione. Puoi anche aggiungerne uno con «+ Aggiungi film».</p></div>`; return; }
   if (!list.length){ $("listsMain").innerHTML = head + `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
   $("listsMain").innerHTML = head + `<div class="cgrid">${list.map(coverItemHTML).join("")}</div>`; hydrateCovers($("listsMain")); state.newId = null;
 }
@@ -1748,9 +1759,9 @@ async function watchSearch(q){
   return (await searchFilms(q)).filter(r => !r.tv).map(r => ({ title: r.title, year: r.year, directors: r.director ? [r.director] : [], runtime: r.runtime, genres: r.genre ? [r.genre] : [], summary: r.summary, art: r.art, thumb: r.thumb }));
 }
 function openWatchAdd(mode, pre){
-  const coll = mode === "coll", add = coll ? addCollPick : addWatch;
+  const coll = mode === "coll", add = coll ? addCollPick : mode === "seen" ? (r => addWatch(r, true)) : addWatch;
   state.scanCode = pre?.barcode || null;
-  $("menu").innerHTML = `<h3>${coll ? "Nuovo Blu-ray" : "Film da vedere"}</h3>
+  $("menu").innerHTML = `<h3>${coll ? "Nuovo Blu-ray" : mode === "seen" ? "Film visto" : "Film da vedere"}</h3>
     <p style="margin:0 0 10px">Scrivi il titolo: cerco il film online${tmdbKey() ? " (TMDB)" : ""} e, se ce n'è più di uno, ti chiedo quale intendi.</p>
     <div style="display:flex;gap:8px"><input class="field" id="waQ" placeholder="Titolo del film" autocomplete="off" style="flex:1"><button class="btn" id="waGo">Cerca</button></div>
     ${coll ? `<button type="button" class="btn ghost scanbtn" id="waScan"><svg width="20" height="16" viewBox="0 0 20 16" fill="currentColor"><rect x="0" y="0" width="2" height="16"/><rect x="3.5" y="0" width="1" height="16"/><rect x="6" y="0" width="2.5" height="16"/><rect x="10" y="0" width="1" height="16"/><rect x="12.5" y="0" width="2" height="16"/><rect x="16" y="0" width="1" height="16"/><rect x="18" y="0" width="2" height="16"/></svg>Leggi il codice a barre</button>` : ""}
@@ -1895,11 +1906,17 @@ function fillFormFrom(r, extra = {}){
   if (r.art){ state.pending = { type: "url", url: r.art }; }
   drawFormCover();
 }
-async function addWatch(r){
+async function addWatch(r, asSeen){
   const dup = findDupes(r.title, r.year, null);
   if (dup.length){
     const d0 = dup[0];
-    if (!(await askConfirm("Ce l'hai già?", `«${d0.title}»${d0.year ? ` (${d0.year})` : ""} è già ${whereLbl(d0)}. Aggiungerlo comunque ai film da vedere?`, "Aggiungi"))) return;
+    if (!(await askConfirm("Ce l'hai già?", `«${d0.title}»${d0.year ? ` (${d0.year})` : ""} è già ${whereLbl(d0)}. Aggiungerlo comunque ${asSeen ? "ai film visti" : "ai film da vedere"}?`, "Aggiungi"))) return;
+  }
+  if (asSeen){
+    const iso = await new Promise(res => askSeenDate(r, dayKey(), "Quando l'hai visto?", "Salva", res));
+    if (!iso) return;
+    $("menu").innerHTML = `<h3>Film visto</h3><p>Aggiungo «${esc(r.title)}»…</p><div class="hint" id="waMsg"></div>`; $("menuOv").hidden = false;
+    r = { ...r, seenAt: iso };
   }
   $("waMsg").textContent = "Aggiungo…";
   let extra = {};
@@ -1909,11 +1926,13 @@ async function addWatch(r){
   const film = { id, title: r.title, originalTitle: r.originalTitle || null, directors: pick(extra.directors, r.directors || []), year: r.year || null,
     ...(r.releaseDate ? { releaseDate: r.releaseDate } : {}), runtime: extra.runtime || r.runtime || null, genres: pick(extra.genres, r.genres || []).length ? pick(extra.genres, r.genres) : null,
     summary: extra.summary || r.summary || null, cast: extra.cast || null, imdb: extra.imdb || null, trailer: extra.trailer || null, languages: extra.languages || null,
-    ...(r.tmdbId ? { tmdbId: r.tmdbId } : {}), format: "Blu-ray", list: "watch", createdAt: new Date().toISOString() };
+    ...(r.tmdbId ? { tmdbId: r.tmdbId } : {}), format: "Blu-ray", list: asSeen ? "seen" : "watch", createdAt: new Date().toISOString(),
+    ...(asSeen ? { seenAt: r.seenAt, seenOrder: new Date().toISOString() } : {}) };
   if (r.art){ try { Object.assign(film, await storeCoverFromUrl(id, r.art)); } catch(e){} }
   state.films.push(film); state.newId = id;
   try { persist(); } catch(e){ $("waMsg").textContent = errText(e); return; }
   $("menuOv").hidden = true;
+  if (asSeen){ askVoteNow(id, () => { if (state.view !== "visti") showView("visti"); else render(); focusFilm(id); }); return; }
   if (state.view !== "davedere") showView("davedere"); else render();
   focusFilm(id);
 }
@@ -2565,6 +2584,14 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 setTimeout(() => autoFill(false), 4000);
 window.addEventListener("online", () => setTimeout(() => autoFill(false), 3000));
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+// Avviso di nuova versione: compare una sola volta dopo ogni aggiornamento
+(() => {
+  const seen = getMeta().seenVersion;
+  if (seen === APP_VERSION) return;
+  if (!seen && !state.films.length){ setMeta("seenVersion", APP_VERSION); return; }
+  $("nvNum").textContent = APP_VERSION; $("nvOv").hidden = false;
+  $("nvOk").onclick = () => { setMeta("seenVersion", APP_VERSION); $("nvOv").hidden = true; };
+})();
 if ("serviceWorker" in navigator && location.protocol !== "file:") window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 })();
 </script>
