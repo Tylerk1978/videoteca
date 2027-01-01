@@ -344,7 +344,7 @@ select.field{appearance:none;-webkit-appearance:none;background-image:linear-gra
 .card-art .disc{right:-12px;bottom:-12px}
 .cgrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-items:start}
 @media (max-width:700px){ .cgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 9px} }
-.citem b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;overflow-wrap:anywhere;font-weight:400;font-size:11px;color:#e3d7c1}
+.citem b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;overflow-wrap:anywhere;font-weight:400;font-size:9.5px;color:#e3d7c1}
 .citem .cimg{aspect-ratio:2/3}
 .citem .cimg .ph{font-size:14px;padding:10px}
 .dcover{width:150px;height:225px}
@@ -480,6 +480,11 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
   <button class="card" id="goColl">
     <div class="card-art" id="homeColl"></div>
     <div class="card-body"><div class="card-title">I miei Blu-ray</div><div class="card-sub" id="homeCollSub"></div></div>
+    <span class="chev">›</span>
+  </button>
+  <button class="card" id="goDvd">
+    <div class="card-art" id="homeDvd"></div>
+    <div class="card-body"><div class="card-title">I miei DVD</div><div class="card-sub" id="homeDvdSub"></div></div>
     <span class="chev">›</span>
   </button>
   <button class="card" id="goWatch">
@@ -629,11 +634,11 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.17";
+const APP_VERSION = "3.18";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "4K Ultra HD", "4K + Blu-ray", "Blu-ray 3D", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
-const state = { person: null, personReturn: null, statsSub: null, statsOpen: null, mode: "spine", films: [], view: "home", q: "", genre: "", year: "", fdir: "", lq: "", rq: "", newId: null, editing: null, formList: null, fgenres: [], color: "", pending: null, rating: 0 };
+const state = { person: null, personReturn: null, statsSub: null, statsOpen: null, mode: "spine", films: [], view: "home", kind: "bd", q: "", genre: "", year: "", fdir: "", lq: "", rq: "", newId: null, editing: null, formList: null, fgenres: [], color: "", pending: null, rating: 0 };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -648,7 +653,11 @@ function getMeta(){ try { return JSON.parse(localStorage.getItem(META_KEY)) || {
 function setMeta(k, v){ try { const m = getMeta(); if (v === null) delete m[k]; else m[k] = v; localStorage.setItem(META_KEY, JSON.stringify(m)); } catch(e){} }
 function persist(){ try { localStorage.setItem(KEY, JSON.stringify(state.films)); } catch(e){ throw { code: "storage" }; } setMeta("lastChangeAt", new Date().toISOString()); }
 function errText(e){ return e && e.code === "storage" ? "Non riesco a salvare sul dispositivo (memoria piena?)." : "Salvataggio non riuscito, riprova."; }
-const collection = () => state.films.filter(d => !d.list);
+// I miei Blu-ray e I miei DVD: stessi film posseduti, divisi per formato
+const isDvd = d => /^dvd$/i.test(String(d.format || "").trim());
+const ownedOf = kind => state.films.filter(d => !d.list && (kind === "dvd" ? isDvd(d) : !isDvd(d)));
+const collection = () => ownedOf(state.kind);
+const collView = () => state.kind === "dvd" ? "dvd" : "collezione";
 const listOf = k => state.films.filter(d => d.list === k).sort((a,b) => String(a.createdAt||"").localeCompare(String(b.createdAt||"")));
 const sortName = a => norm(String(a || "").trim()).replace(/^[^a-z0-9]+/, "");
 function letterOf(d){ const c = sortName(d.title).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : "#"; }
@@ -826,7 +835,7 @@ function hydrateCovers(root){
 }
 
 /* ---------- Pagine ---------- */
-const VIEWS = ["home","collezione","davedere","visti","regista","statistiche"];
+const VIEWS = ["home","collezione","dvd","davedere","visti","regista","statistiche"];
 const listLbl = d => d.list === "seen" ? (d.seenAt ? "Visto il " + fmtDate(d.seenAt) : "Visto") : d.list ? "Da vedere" : null;
 // Film visti: in ordine di visione (il primo visto in alto)
 const seenList = () => state.films.filter(d => d.list === "seen").sort((a, b) => String(a.seenAt || "").localeCompare(String(b.seenAt || "")) || String(a.seenOrder || a.updatedAt || "").localeCompare(String(b.seenOrder || b.updatedAt || "")));
@@ -834,24 +843,27 @@ function showView(v, push = true){
   if (!VIEWS.includes(v)) v = "home";
   if (v === "regista" && !state.person) v = "home";
   if (state.view !== v){ state.lq = ""; $("lq").value = ""; }
+  if (v === "collezione") state.kind = "bd"; else if (v === "dvd") state.kind = "dvd"; else if (v !== "statistiche" && v !== "regista") state.kind = "bd";
   state.view = v;
   document.documentElement.classList.toggle("homeview", v === "home");
-  $("viewHome").hidden = v !== "home"; $("viewColl").hidden = v !== "collezione"; $("viewLists").hidden = v !== "davedere" && v !== "visti";
+  const isColl = v === "collezione" || v === "dvd";
+  $("viewHome").hidden = v !== "home"; $("viewColl").hidden = !isColl; $("viewLists").hidden = v !== "davedere" && v !== "visti";
   $("viewPerson").hidden = v !== "regista"; $("viewStats").hidden = v !== "statistiche";
-  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","davedere","visti"].includes(v); $("statsBtn").hidden = v !== "collezione";
+  $("backBtn").hidden = v === "home"; $("addBtn").hidden = !["collezione","dvd","davedere","visti"].includes(v); $("statsBtn").hidden = !isColl;
   $("menuBtn").hidden = v !== "home"; $("sub").style.display = "none"; $("listToggle").hidden = v === "visti" || v === "davedere";
   if (push){ const h = v === "home" ? "" : "#" + v; if (location.hash !== h) history.pushState(null, "", h || location.pathname); }
   window.scrollTo(0, 0); render();
 }
 window.addEventListener("popstate", () => showView((location.hash || "").slice(1), false));
 $("goColl").onclick = () => showView("collezione");
+$("goDvd").onclick = () => showView("dvd");
 $("goWatch").onclick = () => showView("davedere");
 $("goSeen").onclick = () => showView("visti");
 $("statsBtn").onclick = () => { state.statsSub = null; state.statsOpen = null; showView("statistiche"); };
 $("backBtn").onclick = () => {
   if (state.view === "regista" && state.personReturn) return goBackFromPerson();
   if (state.view === "statistiche" && state.statsSub) return statsUp();
-  if (state.view === "statistiche") return showView("collezione");
+  if (state.view === "statistiche") return showView(collView());
   showView("home");
 };
 $("homeLink").onclick = () => { state.personReturn = null; showView("home"); };
@@ -861,6 +873,7 @@ $("addBtn").onclick = () => state.view === "davedere" ? openWatchAdd() : state.v
 function setTitle(){
   const v = state.view, n = x => `<small class="tcount">${x}</small>`;
   $("homeLink").innerHTML = v === "collezione" ? `I miei Blu-ray ${n(collection().length)}`
+    : v === "dvd" ? `I miei DVD ${n(collection().length)}`
     : v === "davedere" ? `Film da vedere ${n(listOf("watch").length)}`
     : v === "visti" ? "Film visti"
     : "Videoteca";
@@ -873,11 +886,13 @@ function render(){
   if (state.view === "statistiche") renderStats();
 }
 function renderHome(){
-  const coll = collection().sort(filmSort);
+  const coll = ownedOf("bd").sort(filmSort), dvds = ownedOf("dvd").sort(filmSort);
   const deco = PALETTE.slice(0, 11).map((c, i) => ({ id: "d" + i, title: "", color: c }));
   const mini = arr => arr.map(d => `<div style="--row:78px;--s:.32">${spineSpan(d)}</div>`).join("");
   $("homeColl").innerHTML = mini(coll.length ? coll.slice(0, 13) : deco);
   $("homeCollSub").textContent = coll.length ? nFilm(coll.length) : "Aggiungi il tuo primo film";
+  $("homeDvd").innerHTML = mini(dvds.length ? dvds.slice(0, 13) : deco.slice(3).concat(deco.slice(0, 3)));
+  $("homeDvdSub").textContent = dvds.length ? nFilm(dvds.length) : "Aggiungi il tuo primo DVD";
   const seen = seenList();
   $("homeSeen").innerHTML = mini([...seen.slice(-8).reverse(), ...deco.slice(2)].slice(0, 8)) + POP_SVG;
   $("homeSeenSub").textContent = "";
@@ -907,7 +922,7 @@ function renderColl(){
   $("letters").hidden = list.length < 15;
   document.querySelectorAll("#viewToggle button").forEach(b => b.classList.toggle("on", b.dataset.m === state.mode));
   if (!all.length){
-    $("collMain").innerHTML = `<div class="welcome"><h2>La tua videoteca</h2><p>Aggiungi il primo film, oppure importa il backup con i tuoi Blu-ray. Gli scaffali si ordinano da soli in ordine alfabetico per titolo.</p><div class="actions"><button class="btn ghost" id="wImport">Importa backup</button><button class="btn" id="wAdd">Aggiungi film</button></div></div>`;
+    $("collMain").innerHTML = `<div class="welcome"><h2>${state.kind === "dvd" ? "I tuoi DVD" : "La tua videoteca"}</h2><p>${state.kind === "dvd" ? "Aggiungi il primo DVD con «+ Aggiungi film», oppure apri un film dei tuoi Blu-ray, tocca Modifica e cambia il formato in DVD." : "Aggiungi il primo film, oppure importa il backup con i tuoi Blu-ray."} Gli scaffali si ordinano da soli in ordine alfabetico per titolo.</p><div class="actions"><button class="btn ghost" id="wImport">Importa backup</button><button class="btn" id="wAdd">Aggiungi film</button></div></div>`;
     return;
   }
   if (!list.length){ $("collMain").innerHTML = `<p class="nores">Nessun film corrisponde alla ricerca</p>`; return; }
@@ -1048,7 +1063,7 @@ async function drawPersonPhoto(name){
   box.innerHTML = url ? `<img src="${esc(url)}" alt="">` : "Nessuna foto";
 }
 $("viewPerson").addEventListener("click", e => {
-  if (e.target.closest("#pBack")){ if (state.personReturn) return goBackFromPerson(); return showView("collezione"); }
+  if (e.target.closest("#pBack")){ if (state.personReturn) return goBackFromPerson(); return showView(collView()); }
   const row = e.target.closest(".drow"); if (row) return openDetail(row.dataset.id);
   if (e.target.closest("#pEdit")) return openPersonEdit();
 });
@@ -1679,7 +1694,7 @@ async function moveTo(id, to){
   state.films[i] = nd; state.newId = id;
   try { persist(); } catch(e){}
   $("detOv").hidden = true;
-  if (!to) showView("collezione"); else render();
+  if (!to) showView(isDvd(nd) ? "dvd" : "collezione"); else render();
 }
 
 /* ---------- Dove vederlo: piattaforme streaming in Italia (TMDB, dati JustWatch) ---------- */
@@ -1761,7 +1776,7 @@ async function watchSearch(q){
 function openWatchAdd(mode, pre){
   const coll = mode === "coll", add = coll ? addCollPick : mode === "seen" ? (r => addWatch(r, true)) : addWatch;
   state.scanCode = pre?.barcode || null;
-  $("menu").innerHTML = `<h3>${coll ? "Nuovo Blu-ray" : mode === "seen" ? "Film visto" : "Film da vedere"}</h3>
+  $("menu").innerHTML = `<h3>${coll ? (state.kind === "dvd" ? "Nuovo DVD" : "Nuovo Blu-ray") : mode === "seen" ? "Film visto" : "Film da vedere"}</h3>
     <p style="margin:0 0 10px">Scrivi il titolo: cerco il film online${tmdbKey() ? " (TMDB)" : ""} e, se ce n'è più di uno, ti chiedo quale intendi.</p>
     <div style="display:flex;gap:8px"><input class="field" id="waQ" placeholder="Titolo del film" autocomplete="off" style="flex:1"><button class="btn" id="waGo">Cerca</button></div>
     ${coll ? `<button type="button" class="btn ghost scanbtn" id="waScan"><svg width="20" height="16" viewBox="0 0 20 16" fill="currentColor"><rect x="0" y="0" width="2" height="16"/><rect x="3.5" y="0" width="1" height="16"/><rect x="6" y="0" width="2.5" height="16"/><rect x="10" y="0" width="1" height="16"/><rect x="12.5" y="0" width="2" height="16"/><rect x="16" y="0" width="1" height="16"/><rect x="18" y="0" width="2" height="16"/></svg>Leggi il codice a barre</button>` : ""}
@@ -1892,7 +1907,7 @@ async function addCollPick(r){
   openForm(null, null);
   state.formBarcode = code;
   fillFormFrom(r, extra);
-  $("fHint").textContent = r.art || r.directors?.length || extra.directors?.length ? "Controlla i dati, scegli formato ed edizione e premi «Metti nei miei Blu-ray»." : "";
+  $("fHint").textContent = r.art || r.directors?.length || extra.directors?.length ? `Controlla i dati, scegli formato ed edizione e premi «Metti nei miei ${state.kind === "dvd" ? "DVD" : "Blu-ray"}».` : "";
 }
 function fillFormFrom(r, extra = {}){
   const set = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
@@ -2036,9 +2051,9 @@ function openForm(d, list){
   state.editing = d ? d.id : null; state.formList = d ? (d.list || null) : list;
   state.pending = null; state.formBarcode = null; state.fgenres = [...(d?.genres || [])]; state.color = d?.color || "";
   $("formTitle").textContent = d ? "Modifica film" : list ? "Nuovo film da vedere" : "Nuovo film";
-  $("fSave").textContent = d ? "Salva" : list ? "Aggiungi alla lista" : "Metti nei miei Blu-ray";
+  $("fSave").textContent = d ? "Salva" : list ? "Aggiungi alla lista" : state.kind === "dvd" ? "Metti nei miei DVD" : "Metti nei miei Blu-ray";
   $("fDirAc").hidden = true;
-  const fmt = d?.format || "Blu-ray";
+  const fmt = d?.format || (!list && state.kind === "dvd" ? "DVD" : "Blu-ray");
   $("fFormat").innerHTML = [...new Set([...FORMATS, fmt])].map(f => `<option ${f === fmt ? "selected" : ""}>${esc(f)}</option>`).join("");
   $("fTitle").value = d?.title || ""; $("fOrig").value = d?.originalTitle || ""; $("fDir").value = d ? dirStr(d) : "";
   $("fYear").value = d?.releaseDate ? fmtDate(d.releaseDate) : (d?.year || ""); $("fRuntime").value = d?.runtime || "";
@@ -2122,7 +2137,7 @@ function findDupes(title, year, exceptId){
   const t = dupKey(title); if (!t) return [];
   return state.films.filter(d => d.id !== exceptId && dupKey(d.title) === t && (!year || !d.year || Math.abs(d.year - year) <= 1));
 }
-const whereLbl = d => d.list === "seen" ? "tra i film visti" : d.list ? "tra quelli da vedere" : "nei tuoi Blu-ray";
+const whereLbl = d => d.list === "seen" ? "tra i film visti" : d.list ? "tra quelli da vedere" : isDvd(d) ? "nei tuoi DVD" : "nei tuoi Blu-ray";
 async function confirmDupes(title, year, exceptId){
   const dup = findDupes(title, year, exceptId);
   if (!dup.length) return true;
@@ -2168,7 +2183,7 @@ $("form").addEventListener("submit", async e => {
     $("formOv").hidden = true; state.pending = null;
     const y = state.formScroll;
     render();
-    if (!prev && !state.formList && state.view !== "collezione") showView("collezione");
+    if (!state.formList){ const tv = isDvd(data) ? "dvd" : "collezione"; if ((!prev && state.view !== tv) || (prev && (state.view === "collezione" || state.view === "dvd") && state.view !== tv)) showView(tv); }
     focusFilm(id, y);
   } catch(err){ $("fErr").textContent = errText(err); }
 });
