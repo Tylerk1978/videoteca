@@ -605,7 +605,8 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
   <div class="scanframe"><i></i></div>
   <div class="scanbar">
     <p id="scanMsg">Inquadra il codice a barre sul retro della custodia</p>
-    <div class="actions" style="justify-content:center;margin-top:12px"><button class="btn ghost" id="scanType">Scrivi il codice</button><button class="btn" id="scanClose">Chiudi</button></div>
+    <div class="actions" style="justify-content:center;margin-top:12px;flex-wrap:wrap"><button class="btn" id="scanPhoto">Fotografa il codice</button><button class="btn ghost" id="scanType">Scrivi il codice</button><button class="btn ghost" id="scanClose">Chiudi</button></div>
+    <input type="file" id="scanFile" accept="image/*" capture="environment" hidden>
   </div>
 </div>
 <div class="nvov" id="nvOv" hidden><div class="nvbox"><div class="nvt">Nuova versione</div><div class="nvn" id="nvNum"></div><button class="btn" id="nvOk">OK</button></div></div>
@@ -636,7 +637,7 @@ html.homeview .home::before{content:"";display:block;height:1px;margin:0 30px 14
 
 <script>
 (() => {
-const APP_VERSION = "3.20";
+const APP_VERSION = "3.21";
 const PALETTE = ["#1f1d1b","#7a2e2a","#23395b","#2f4a3a","#c49a3a","#e6d9bd","#2c5d63","#5a3550","#a2512b","#6b7b8c","#6b6a3a","#8c2f4b","#3d3a6b","#b8b2a3","#45604d","#9b6b43"];
 const FORMATS = ["Blu-ray", "DVD"];
 const KEY = "videoteca.films.v1", META_KEY = "videoteca.meta.v1";
@@ -1787,6 +1788,40 @@ async function watchSearch(q){
   if (tmdbKey()){ try { const r = await tmdbSearchMovies(q); if (r.length) return r; } catch(e){} }
   return (await searchFilms(q)).filter(r => !r.tv).map(r => ({ title: r.title, year: r.year, directors: r.director ? [r.director] : [], runtime: r.runtime, genres: r.genre ? [r.genre] : [], summary: r.summary, art: r.art, thumb: r.thumb }));
 }
+/* ---------- Discogs: il database più grande per la musica (DVD musicali e codici a barre) ---------- */
+const discogsKey = () => (getMeta().discogsKey || "").trim();
+async function discogsGet(path, params = {}, key = discogsKey()){
+  const u = new URL("https://api.discogs.com" + path);
+  Object.entries(params).forEach(([k, v]) => v != null && v !== "" && u.searchParams.set(k, v));
+  if (key) u.searchParams.set("token", key);
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 9000);
+  try { const r = await fetch(u, { signal: ctrl.signal }); if (r.status === 401) throw new Error("chiave"); if (!r.ok) throw new Error("http " + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+function dgMap(x){
+  const parts = String(x.title || "").split(" - "), artist = parts.length > 1 ? parts.shift().replace(/\s*\(\d+\)$/, "") : "";
+  const bc = (x.barcode || []).map(b => String(b).replace(/\D/g, "")).find(b => b.length >= 12 && b.length <= 13) || null;
+  return { title: parts.join(" - ") || x.title, year: parseInt(x.year, 10) || null, directors: artist ? [artist] : [], genres: ["Musicale"], originalTitle: null, summary: null,
+    art: x.cover_image && !/spacer/.test(x.cover_image) ? x.cover_image : null, thumb: x.thumb || null, dgid: x.id, barcode: bc,
+    source: ["Discogs", (x.format || []).slice(0, 2).join(", "), x.country].filter(Boolean).join(" · ") };
+}
+async function dgSearch(q, extra = {}){
+  if (!discogsKey()) return [];
+  const j = await discogsGet("/database/search", { q, type: "release", per_page: 15, ...extra });
+  const seen = new Set(), out = [];
+  for (const x of j?.results || []){ const k = norm(x.title) + "|" + (x.year || ""); if (seen.has(k)) continue; seen.add(k); out.push(dgMap(x)); }
+  return out;
+}
+async function dgDetails(id){
+  const j = await discogsGet("/releases/" + id);
+  const tr = (j.tracklist || []).filter(t => !t.type_ || t.type_ === "track");
+  const secs = tr.reduce((a, t) => { const m = String(t.duration || "").match(/^(\d+):(\d{2})$/); return a + (m ? (+m[1]) * 60 + (+m[2]) : 0); }, 0);
+  const label = (j.labels || []).map(l => l.name).filter(Boolean)[0];
+  const list = tr.map((t, i) => `${i + 1}. ${t.title}`).join(" · ");
+  const img = (j.images || []).find(i => i.type === "primary") || (j.images || [])[0];
+  return { runtime: secs ? Math.round(secs / 60) : null, summary: [label ? `Etichetta: ${label}.` : "", list ? `Scaletta: ${list}` : ""].filter(Boolean).join(" ") || null,
+    art: img?.uri || null, releaseDate: /^\d{4}-\d{2}-\d{2}$/.test(j.released || "") ? j.released : null };
+}
 /* ---------- DVD musicali: MusicBrainz (con copertine del Cover Art Archive) e iTunes ---------- */
 const mbArtist = ac => (ac || []).map(a => (a.name || a.artist?.name || "") + (a.joinphrase || "")).join("").trim();
 function mbMap(rel){
@@ -1798,10 +1833,12 @@ function mbMap(rel){
 }
 async function mbQuery(query, limit = 25){
   const j = await fetchJSON(`https://musicbrainz.org/ws/2/release/?fmt=json&limit=${limit}&query=${encodeURIComponent(query)}`, 9000);
-  return j?.releases || [];
+  if (j === null) throw new Error("rete");
+  return j.releases || [];
 }
 async function mbSearch(q){
-  const t = q.replace(/["\\:()\[\]{}^~*?!+&|\/-]/g, " ").replace(/\s+/g, " ").trim(); if (!t) return [];
+  const t0 = q.replace(/["\\:()\[\]{}^~*?!+&|\/-]/g, " ").replace(/\s+/g, " ").trim(); if (!t0) return [];
+  const t = t0;
   let rels = await mbQuery(`(release:(${t}) OR artist:(${t}) OR (${t})) AND format:("DVD-Video" OR "DVD" OR "Blu-ray" OR "DVD-Audio")`);
   const seen = new Set(), out = [];
   for (const r of rels){ const k = norm(r.title) + "|" + norm(mbArtist(r["artist-credit"])); if (seen.has(k)) continue; seen.add(k); out.push(mbMap(r)); if (out.length >= 12) break; }
@@ -1821,14 +1858,17 @@ async function itunesConcerts(q){
 }
 // Ricerca per la collezione: nei DVD cerco ovunque (sono DVD musicali); nei Blu-ray prima TMDB, poi gli altri
 async function collSearch(q){
+  const st = state.searchStatus = {};
+  const run = async (name, p) => { try { const r = await p; st[name] = r.length ? r.length + " risultati" : "nessun risultato"; return r; } catch(e){ st[name] = String(e.message) === "chiave" ? "chiave non valida" : "non raggiungibile"; return []; } };
+  if (!discogsKey()) st.Discogs = "manca la chiave (Impostazioni → Discogs)";
   if (state.kind === "dvd"){
-    const [mb, tm, it] = await Promise.all([mbSearch(q).catch(() => []), tmdbKey() ? tmdbSearchMovies(q).catch(() => []) : Promise.resolve([]), itunesConcerts(q)]);
-    return [...mb, ...it, ...tm.map(r => ({ ...r, source: "TMDB" }))];
+    const [dg, mb, tm, it] = await Promise.all([discogsKey() ? run("Discogs", dgSearch(q, { format: "DVD" })) : [], run("MusicBrainz", mbSearch(q)), tmdbKey() ? run("TMDB", tmdbSearchMovies(q)) : [], run("iTunes", itunesConcerts(q))]);
+    return [...dg, ...mb, ...it, ...tm.map(r => ({ ...r, source: "TMDB" }))];
   }
-  const r = await watchSearch(q).catch(() => []);
+  const r = await run("TMDB", watchSearch(q));
   if (r.length) return r;
-  const [mb, it] = await Promise.all([mbSearch(q).catch(() => []), itunesConcerts(q)]);
-  return [...mb, ...it];
+  const [dg, mb, it] = await Promise.all([discogsKey() ? run("Discogs", dgSearch(q, { format: "Blu-ray" })) : [], run("MusicBrainz", mbSearch(q)), run("iTunes", itunesConcerts(q))]);
+  return [...dg, ...mb, ...it];
 }
 function openWatchAdd(mode, pre){
   const coll = mode === "coll", add = coll ? addCollPick : mode === "seen" ? (r => addWatch(r, true)) : addWatch;
@@ -1853,7 +1893,7 @@ function openWatchAdd(mode, pre){
     let res = [];
     if (state.preRes){ res = state.preRes; state.preRes = null; } else { try { res = await (coll ? collSearch(q) : watchSearch(q)); } catch(e){} }
     $("waGo").disabled = false;
-    if (!res.length){ $("waMsg").innerHTML = `Non ho trovato «${esc(q)}». <button class="linkbtn" id="waPlain">Aggiungilo solo con il titolo</button>`; $("waPlain").onclick = () => add({ title: q }); return; }
+    if (!res.length){ const st = coll && state.searchStatus ? Object.entries(state.searchStatus).map(([k, v]) => `${k}: ${v}`).join(" · ") : ""; $("waMsg").innerHTML = `Non ho trovato «${esc(q)}». ${st ? `<br><small>${esc(st)}</small><br>` : ""}<button class="linkbtn" id="waPlain">Aggiungilo solo con il titolo</button>`; $("waPlain").onclick = () => add({ title: q }); return; }
     if (res.length === 1){ $("waMsg").textContent = ""; return add(res[0]); }
     $("waMsg").textContent = `Ho trovato ${res.length} risultati: quale intendi?`;
     $("waRes").innerHTML = `<div class="walist">${res.map((r, i) => `<button type="button" class="waitem" data-i="${i}"><span class="wth">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</span><span class="wtx"><b>${esc(r.title)}</b><span>${[r.year, r.originalTitle, (r.directors || []).map(x => r.mbid ? x : surnameFirst(x)).join(", ")].filter(Boolean).map(esc).join(" · ")}</span>${r.source ? `<em class="wsrc">${esc(r.source)}</em>` : ""}${r.summary ? `<small>${esc(r.summary.slice(0, 130))}${r.summary.length > 130 ? "…" : ""}</small>` : ""}</span></button>`).join("")}</div>
@@ -1896,6 +1936,19 @@ async function openScanner(){
   const msg = t => { $("scanMsg").textContent = t; };
   $("scanOv").hidden = false; msg("Accendo la fotocamera…");
   $("scanClose").onclick = () => { stopScanner(); openWatchAdd("coll"); };
+  $("scanPhoto").onclick = () => { $("scanFile").value = ""; $("scanFile").click(); };
+  $("scanFile").onchange = async () => {
+    const f = $("scanFile").files[0]; if (!f) return;
+    msg("Leggo il codice nella foto…");
+    try {
+      const det = await getDetector();
+      const bmp = await createImageBitmap(f);
+      const r = await det.detect(bmp);
+      const c = r.map(x => String(x.rawValue || "").replace(/\D/g, "")).find(eanOk);
+      if (c){ stopScanner(); return lookupBarcode(c); }
+      msg("Nella foto non leggo il codice: riprova più vicino e con più luce, oppure scrivi le cifre.");
+    } catch(e){ msg("Non riesco a leggere la foto. Puoi scrivere le cifre del codice."); }
+  };
   $("scanType").onclick = async () => {
     stopScanner();
     $("menu").innerHTML = `<h3>Codice a barre</h3><p>Scrivi le cifre sotto il codice a barre (di solito sono 13).</p>
@@ -1909,13 +1962,15 @@ async function openScanner(){
   };
   if (!navigator.onLine){ msg("Serve internet per riconoscere il film."); return; }
   try {
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    // iPhone Pro: da vicino la fotocamera non mette a fuoco; con lo zoom 2x si tiene il telefono più lontano
+    try { const tr = scanStream.getVideoTracks()[0], cap = tr.getCapabilities?.() || {}; if (cap.zoom) await tr.applyConstraints({ advanced: [{ zoom: Math.min(cap.zoom.max || 2, 2) }] }); if (cap.focusMode?.includes("continuous")) await tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch(_){}
   } catch(e){ msg("Non riesco ad aprire la fotocamera: controlla di aver dato il permesso. Puoi scrivere il codice a mano."); return; }
   const v = $("scanVid"); v.srcObject = scanStream; try { await v.play(); } catch(e){}
   msg("Preparo il lettore…");
   let det; try { det = await getDetector(); } catch(e){ msg("Non riesco a caricare il lettore di codici. Puoi scrivere il codice a mano."); return; }
   if (!scanStream) return;
-  msg("Inquadra il codice a barre sul retro della custodia");
+  msg("Inquadra il codice a barre, tenendo il telefono a 15-20 cm. Se non lo legge, usa «Fotografa il codice».");
   let last = "", hits = 0;
   const tick = async () => {
     if (!scanStream) return;
@@ -1946,7 +2001,14 @@ async function lookupBarcode(code){
   const have = state.films.find(f => f.barcode === code);
   if (have){ await askConfirm("Ce l'hai già", `Il codice ${code} è di «${have.title}», che è già ${whereLbl(have)}.`, "OK"); return openDetail(have.id); }
   $("menu").innerHTML = `<h3>Nuovo Blu-ray</h3><p>Cerco il codice <b>${esc(code)}</b>…</p>`; $("menuOv").hidden = false;
-  const mbr = await mbQuery(`barcode:${code}`, 5).catch(() => []);
+  const bst = [];
+  if (discogsKey()){
+    let dg = []; try { dg = await dgSearch(code, { barcode: code, q: undefined }); bst.push("Discogs: " + (dg.length ? "trovato" : "non c'è")); } catch(e){ bst.push("Discogs: " + (String(e.message) === "chiave" ? "chiave non valida" : "non raggiungibile")); }
+    if (dg.length){ state.preRes = dg.map(x => ({ ...x, barcode: code })); return openWatchAdd("coll", { q: dg[0].title, barcode: code, note: `Codice ${esc(code)}: trovato su Discogs` }); }
+  } else bst.push("Discogs: manca la chiave");
+  const mbj = await fetchJSON(`https://musicbrainz.org/ws/2/release/?fmt=json&limit=5&query=${encodeURIComponent("barcode:" + code)}`, 9000);
+  const mbr = mbj?.releases || [];
+  bst.push("MusicBrainz: " + (mbj === null ? "non raggiungibile" : mbr.length ? "trovato" : "non c'è"));
   if (mbr.length){
     state.preRes = mbr.map(mbMap);
     return openWatchAdd("coll", { q: mbr[0].title, barcode: code, note: `Codice ${esc(code)}: trovato su MusicBrainz` });
@@ -1958,7 +2020,7 @@ async function lookupBarcode(code){
   if (!name){ const o = await fetchJSON(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_it`); if (o?.product) name = o.product.product_name_it || o.product.product_name; }
   const q = name ? cleanProductTitle(name) : "";
   if (q) openWatchAdd("coll", { q, barcode: code, note: `Codice ${esc(code)}: «${esc(name)}»` });
-  else openWatchAdd("coll", { barcode: code, note: `Non ho trovato il codice <b>${esc(code)}</b> nei database online. Scrivi il titolo: lo cerco e collego il codice al film, così la prossima volta lo riconosco.` });
+  else openWatchAdd("coll", { barcode: code, note: `Non ho trovato il codice <b>${esc(code)}</b> nei database online <small>(${esc(bst.join(" · "))} · altri: non c'è)</small>. Scrivi il titolo: lo cerco e collego il codice al film, così la prossima volta lo riconosco.` });
 }
 // Blu-ray scelto dalla ricerca: prendo i dettagli e apro il modulo già compilato
 async function addCollPick(r){
@@ -1966,6 +2028,7 @@ async function addCollPick(r){
   let extra = {};
   if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} }
   else if (r.mbid){ try { extra = await mbDetails(r.mbid); } catch(e){} }
+  else if (r.dgid){ try { extra = await dgDetails(r.dgid); if (extra.art) r = { ...r, art: extra.art }; } catch(e){} }
   $("menuOv").hidden = true;
   const code = state.scanCode || r.barcode || null;
   openForm(null, null);
@@ -2173,7 +2236,7 @@ $("fPicks").onclick = async e => {
   const b = e.target.closest("button[data-i]"); if (!b) return;
   const r = state.results[Number(b.dataset.i)];
   $("fPicks").innerHTML = ""; $("fHint").textContent = "Prendo i dati…";
-  let extra = {}; if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} } else if (r.mbid){ try { extra = await mbDetails(r.mbid); } catch(e){} }
+  let extra = {}; if (r.tmdbId){ try { extra = await tmdbMovieDetails(r.tmdbId); } catch(e){} } else if (r.mbid){ try { extra = await mbDetails(r.mbid); } catch(e){} } else if (r.dgid){ try { extra = await dgDetails(r.dgid); if (extra.art) r = { ...r, art: extra.art }; } catch(e){} }
   fillFormFrom(r, extra);
   if (!state.editing && !state.formBarcode && r.barcode) state.formBarcode = r.barcode;
   $("fHint").textContent = "Fatto: controlla i dati e premi Salva.";
@@ -2507,6 +2570,7 @@ function openMenu(msg){
     <button class="item folder" id="mBackup">Backup<small>Esporta, importa, Excel e copie automatiche · ${esc(lastBackupText())}</small></button>
     <button class="item folder" id="mMissing">Info mancanti<small>${[noCover ? (noCover === 1 ? "1 film senza locandina" : noCover + " film senza locandina") : "", nCh ? plural(nCh, "foto", "foto") + " da scegliere" : ""].filter(Boolean).join(" · ") || "Locandine, foto e biografie di attori e registi"}</small></button>
     <button class="item" id="mTmdb">TMDB<small>${tmdbKey() ? "Collegato: le foto si cercano prima su TMDB" : "Inserisci la chiave gratuita per trovare le foto di quasi tutti gli attori"}</small></button>
+    <button class="item" id="mDiscogs">Discogs<small>${discogsKey() ? "Collegato: cerca DVD musicali e codici a barre su Discogs" : "Inserisci la chiave gratuita per trovare i DVD musicali e leggere i loro codici a barre"}</small></button>
     <button class="item" id="mText">Dimensione testo<small>Ingrandisci o rimpicciolisci il testo nelle schede dei film</small></button>
     <div class="ok" id="mOk">${esc(msg || "")}</div>
     <div class="actions"><button class="btn ghost" id="mClose">Chiudi</button></div>
@@ -2516,6 +2580,7 @@ function openMenu(msg){
   $("mBackup").onclick = () => openBackupMenu();
   $("mMissing").onclick = openMissingMenu;
   $("mTmdb").onclick = openTmdb;
+  $("mDiscogs").onclick = openDiscogs;
   $("mText").onclick = openTextSize;
 }
 function openBackupMenu(msg){
@@ -2628,6 +2693,23 @@ function openMissingMenu(){
   $("mPosters").onclick = openPostersMenu;
   $("mPhotos").onclick = openPersonPhotosMenu;
   $("mBios").onclick = openBiosMenu;
+}
+function openDiscogs(){
+  const cur = discogsKey();
+  $("menu").innerHTML = `<h3>Discogs</h3>
+    <p>Discogs è il database più grande per la musica: ci sono moltissimi DVD musicali, con copertina, scaletta e codice a barre. Serve un «token» personale gratuito, che resta solo su questo telefono e non finisce nel backup.</p>
+    <p style="font-size:13px">Per crearlo: registrati su <b>discogs.com</b> → icona del profilo → <b>Impostazioni</b> → <b>Sviluppatori</b> (Developers) → <b>Genera nuovo token</b>. Poi copialo qui.</p>
+    <input class="field" id="dgTok" placeholder="Incolla qui il token" value="${esc(cur)}" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="err" id="dgErr"></div>
+    <div class="actions">${cur ? `<button class="btn ghost" id="dgDel">Scollega</button>` : ""}<button class="btn ghost" id="dgNo">Annulla</button><button class="btn" id="dgYes">Salva</button></div>`;
+  $("dgNo").onclick = () => openMenu();
+  if (cur) $("dgDel").onclick = () => { setMeta("discogsKey", null); openMenu("Discogs scollegato."); };
+  $("dgYes").onclick = async () => {
+    const t = $("dgTok").value.trim(); if (!t){ $("dgErr").textContent = "Incolla il token."; return; }
+    $("dgErr").textContent = "Controllo…";
+    try { await discogsGet("/database/search", { q: "nirvana", type: "release", per_page: 1 }, t); setMeta("discogsKey", t); openMenu("Discogs collegato: ora i DVD musicali si cercano anche lì."); }
+    catch(e){ if (!navigator.onLine){ setMeta("discogsKey", t); openMenu("Token salvato: lo verificherò alla prima ricerca."); } else $("dgErr").textContent = String(e.message) === "chiave" ? "Il token non funziona: controlla di averlo copiato tutto." : "Non riesco a raggiungere Discogs adesso. Riprova tra poco."; }
+  };
 }
 function openTmdb(){
   const cur = tmdbKey();
